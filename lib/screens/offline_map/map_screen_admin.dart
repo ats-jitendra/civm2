@@ -258,7 +258,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
     }
   }
 
-////offline response time code changes
+  ////offline response time code changes
   bool isCheckingInternet = false;
   int responseTime = 0;
   Future<bool>? _internetCheckFuture;
@@ -352,7 +352,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
     await _getCurrentLocation();
     _listenToLocationUpdates();
     // _loadGeoJSONBoundary();
-     ////offline response time code cahnges
+    ////offline response time code cahnges
     final online = await _hasFastInternet();
 
     if (!mounted) return;
@@ -470,10 +470,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
     return Scaffold(
       appBar: AppBar(
         iconTheme: const IconThemeData(color: Colors.white),
-        title:  Text(
-          "IVM System Map",
-          style: TextStyle(color: Colors.white),
-        ),
+        title: Text("IVM System Map", style: TextStyle(color: Colors.white)),
         backgroundColor: const Color.fromARGB(255, 7, 59, 120),
         actions: [
           IconButton(
@@ -1969,7 +1966,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
 
   Future<String?> _showWorkColorDialog(BuildContext context) async {
     Map<String, Color> colorMap = {
-       "Jarraff": const Color.fromARGB(255, 124, 61, 196),
+      "Jarraff": const Color.fromARGB(255, 124, 61, 196),
       "Mowing": const Color.fromARGB(255, 69, 42, 1),
       "Mini Jarraff": const Color.fromARGB(255, 160, 2, 2),
       "BYL": const Color.fromARGB(255, 2, 212, 249),
@@ -2051,7 +2048,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
     selectedMapObjects.clear();
     print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
     showLoader(context);
-   if (isOnline) {
+    if (isOnline) {
       // Internet available
       // await DatabaseHelper.instance.fetchAndSaveDropdownData(
       //   selectedYear.toString(),
@@ -4404,13 +4401,21 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
                                   "Job No",
                                   overHeadPolylines[index].jobNo,
                                 ),
+                                // _detailRow(
+                                //   "Distance",
+                                //   "${overHeadPolylines[index].spanDistanceApi} miles",
+                                // ),
                                 _detailRow(
                                   "Distance",
-                                  "${overHeadPolylines[index].spanDistanceApi} miles",
+                                  "${(((double.tryParse(overHeadPolylines[index].spanDistanceApi) ?? 0) * 100).truncate() / 100).toStringAsFixed(2)} miles",
                                 ),
+                                // _detailRow(
+                                //   "Total Distance",
+                                //   "${overHeadPolylines[index].totalMilesApi} miles",
+                                // ),
                                 _detailRow(
                                   "Total Distance",
-                                  "${overHeadPolylines[index].totalMilesApi} miles",
+                                  "${(((double.tryParse(overHeadPolylines[index].totalMilesApi) ?? 0) * 100).truncate() / 100).toStringAsFixed(2)} miles",
                                 ),
                                 _detailRow(
                                   "Create Date",
@@ -5143,9 +5148,9 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
 
   Future<void> submitMapData(List<Map<String, dynamic>> mapData) async {
     print("APIcalled");
-  
+
     print('11111:: $mapData');
-     if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final response = await http.post(
           Uri.parse("${AppUrl.baseUrl}login_user/createMap"),
@@ -5248,7 +5253,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
     List<Map<String, dynamic>> mapData,
   ) async {
     print("APIcalled");
-   
+
     print('11111:: ${jsonEncode(mapData)}');
     if (await _hasFastInternet()) {
       try {
@@ -5317,13 +5322,11 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
       // loadApiData();
     }
   }
-  
+
   Future<void> updateMessageData(
     Map<String, dynamic> mapData,
     VoidCallback refreshDialog,
   ) async {
-  
-
     // if (connectivity.contains(ConnectivityResult.none)) {
     //   ScaffoldMessenger.of(
     //     context,
@@ -5596,12 +5599,12 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
         return const Color.fromARGB(255, 252, 199, 249);
       case "MOWING":
         return const Color.fromARGB(255, 69, 42, 1);
-        // const Color.fromARGB(255, 85, 51, 1);
+      // const Color.fromARGB(255, 85, 51, 1);
       case "BUCKET":
         return Colors.orange;
       case "GROUND":
         return Color.fromARGB(255, 214, 193, 1);
-        // const Color.fromARGB(255, 231, 208, 2);
+      // const Color.fromARGB(255, 231, 208, 2);
       case "CROSS-COUNTRY SPRAY":
         return const Color.fromARGB(255, 46, 30, 134);
       case "ROADSIDE SPRAY":
@@ -7305,8 +7308,6 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
     required String year,
     required String chatMsg,
   }) async {
-   
-
     final body = {
       "oid": oid,
       "userId": userId,
@@ -8066,9 +8067,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
   // }
 
   Future<List<Map<String, dynamic>>> loadReworkData() async {
-   
-
-   if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       await DatabaseHelper.instance.fetchAndSaveReworkDetails(
         token,
 
@@ -8084,7 +8083,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
   }
 
   Future<List<Map<String, dynamic>>> loadInspectionData() async {
-   if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       await DatabaseHelper.instance.fetchAndSaveInspectionList(
         token,
 
@@ -8918,8 +8917,6 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
     Map<String, dynamic> mapData,
     VoidCallback refreshDialog,
   ) async {
-   
-
     final Map<String, dynamic> saveData = {
       "mapLocation": mapData["mapLocation"]?.toString() ?? "",
       "comment": mapData["description"]?.toString() ?? "",
@@ -8952,7 +8949,7 @@ class _MapScreenAdminState extends State<MapScreenAdmin> {
 
           // Save successfully submitted comment
           await db.insert("commentHistoryTable", {
-           // "id": responseData["id"] ?? 0,
+            // "id": responseData["id"] ?? 0,
             "comment": mapData["description"]?.toString() ?? "",
             "userName": userName,
             "userId": mapData["userId"]?.toString() ?? "",

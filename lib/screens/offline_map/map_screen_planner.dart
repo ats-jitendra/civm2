@@ -247,7 +247,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
   String selectedJobStatus = '';
   bool isSaveLoading = false;
   bool isYes = false;
-    String buttonText = "";
+  String buttonText = "";
   @override
   void initState() {
     // TODO: implement initState
@@ -289,7 +289,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     }
   }
 
-////offline response time code changes
+  ////offline response time code changes
   bool isCheckingInternet = false;
   int responseTime = 0;
   Future<bool>? _internetCheckFuture;
@@ -397,7 +397,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     await _getCurrentLocation();
     _listenToLocationUpdates();
     // _loadGeoJSONBoundary();
-     ////offline response time code cahnges
+    ////offline response time code cahnges
     final online = await _hasFastInternet();
 
     if (!mounted) return;
@@ -544,10 +544,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
       child: Scaffold(
         appBar: AppBar(
           iconTheme: const IconThemeData(color: Colors.white),
-          title:  Text(
-            "IVM System Map",
-            style: TextStyle(color: Colors.white),
-          ),
+          title: Text("IVM System Map", style: TextStyle(color: Colors.white)),
           backgroundColor: const Color.fromARGB(255, 7, 59, 120),
           actions: [
             // (widget.visibilityFlag.toString() == '1' ||
@@ -2202,7 +2199,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
 
   Future<String?> _showWorkColorDialog(BuildContext context) async {
     Map<String, Color> colorMap = {
-       "Jarraff": const Color.fromARGB(255, 124, 61, 196),
+      "Jarraff": const Color.fromARGB(255, 124, 61, 196),
       "Mowing": const Color.fromARGB(255, 69, 42, 1),
       "Mini Jarraff": const Color.fromARGB(255, 160, 2, 2),
       "BYL": const Color.fromARGB(255, 2, 212, 249),
@@ -2284,7 +2281,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     // selectedMapObjects.clear();
     // print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
     showLoader(context);
-   if (isOnline) {
+    if (isOnline) {
       // Internet available
       // await DatabaseHelper.instance.fetchAndSaveDropdownData(
       //   selectedYear.toString(),
@@ -4070,7 +4067,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                     : () async {
                                         setDialogState(() {
                                           isSaveLoading = true;
-                                             buttonText = "create";
+                                          buttonText = "create";
                                         });
 
                                         try {
@@ -4637,9 +4634,8 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                           setDialogState(() {
                                             isEditModeColors = false;
                                             showUpdateCardView = true;
-                                           
-                                        buttonText = "update";
-                                     
+
+                                            buttonText = "update";
 
                                             // Copy edited values to the actual list
                                             selectedWorkTypesUpdate =
@@ -4956,13 +4952,21 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                   "Job No",
                                   overHeadPolylines[index].jobNo,
                                 ),
+                                // _detailRow(
+                                //   "Distance",
+                                //   "${overHeadPolylines[index].spanDistanceApi} miles",
+                                // ),
                                 _detailRow(
                                   "Distance",
-                                  "${overHeadPolylines[index].spanDistanceApi} miles",
+                                  "${(((double.tryParse(overHeadPolylines[index].spanDistanceApi) ?? 0) * 100).truncate() / 100).toStringAsFixed(2)} miles",
                                 ),
+                                // _detailRow(
+                                //   "Total Distance",
+                                //   "${overHeadPolylines[index].totalMilesApi} miles",
+                                // ),
                                 _detailRow(
                                   "Total Distance",
-                                  "${overHeadPolylines[index].totalMilesApi} miles",
+                                  "${(((double.tryParse(overHeadPolylines[index].totalMilesApi) ?? 0) * 100).truncate() / 100).toStringAsFixed(2)} miles",
                                 ),
                                 _detailRow(
                                   "Create Date",
@@ -5740,7 +5744,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
 
   Future<void> submitMapData(List<Map<String, dynamic>> mapData) async {
     print("APIcalled");
-   
+
     print('11111:: $mapData');
     if (await _hasFastInternet()) {
       try {
@@ -5794,12 +5798,12 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text("Submitted Successfully")),
           );
-              if (buttonText == "create") {
+          if (buttonText == "create") {
             selectedMapObjects.clear();
             print("buttonText1--------- $buttonText");
           } else if (buttonText == "update") {
             selectedMapObjectsUpdate.clear();
-             print("buttonText2--------- $buttonText");
+            print("buttonText2--------- $buttonText");
           }
           print("Submitted Successfully $selectedMapObjects");
           print("Updated Successfully $selectedMapObjectsUpdate");
@@ -5822,13 +5826,13 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text("Saved Offline")));
-       if (buttonText == "create") {
-            selectedMapObjects.clear();
-            print("buttonText1--------- $buttonText");
-          } else if (buttonText == "update") {
-            selectedMapObjectsUpdate.clear();
-             print("buttonText2--------- $buttonText");
-          }
+        if (buttonText == "create") {
+          selectedMapObjects.clear();
+          print("buttonText1--------- $buttonText");
+        } else if (buttonText == "update") {
+          selectedMapObjectsUpdate.clear();
+          print("buttonText2--------- $buttonText");
+        }
         print("Submitted Successfully $selectedMapObjects");
         Navigator.pop(context);
         showPopup = false;
@@ -5846,13 +5850,13 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("No Internet. Saved Offline")),
       );
-          if (buttonText == "create") {
-            selectedMapObjects.clear();
-            print("buttonText1--------- $buttonText");
-          } else if (buttonText == "update") {
-            selectedMapObjectsUpdate.clear();
-             print("buttonText2--------- $buttonText");
-          }
+      if (buttonText == "create") {
+        selectedMapObjects.clear();
+        print("buttonText1--------- $buttonText");
+      } else if (buttonText == "update") {
+        selectedMapObjectsUpdate.clear();
+        print("buttonText2--------- $buttonText");
+      }
       print("Submitted Successfully $selectedMapObjects");
       Navigator.pop(context);
       showPopup = false;
@@ -5938,8 +5942,6 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     Map<String, dynamic> mapData,
     VoidCallback refreshDialog,
   ) async {
-    
-
     // if (connectivity.contains(ConnectivityResult.none)) {
     //   ScaffoldMessenger.of(
     //     context,
@@ -5957,7 +5959,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
       ),
       "status": 0,
     };
-   if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final response = await http.post(
           Uri.parse(
@@ -6197,7 +6199,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     return LatLng((minLat + maxLat) / 2, (minLng + maxLng) / 2);
   }
 
-   Color getColorFromName(String color, {Color? noSprayColor}) {
+  Color getColorFromName(String color, {Color? noSprayColor}) {
     switch (color.toUpperCase().trim()) {
       case "JARRAFF":
         return const Color.fromARGB(255, 124, 61, 196);
@@ -6212,12 +6214,12 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
         return const Color.fromARGB(255, 252, 199, 249);
       case "MOWING":
         return const Color.fromARGB(255, 69, 42, 1);
-        // const Color.fromARGB(255, 85, 51, 1);
+      // const Color.fromARGB(255, 85, 51, 1);
       case "BUCKET":
         return Colors.orange;
       case "GROUND":
         return Color.fromARGB(255, 214, 193, 1);
-        // const Color.fromARGB(255, 231, 208, 2);
+      // const Color.fromARGB(255, 231, 208, 2);
       case "CROSS-COUNTRY SPRAY":
         return const Color.fromARGB(255, 46, 30, 134);
       case "ROADSIDE SPRAY":
@@ -7367,8 +7369,6 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     required String year,
     required String chatMsg,
   }) async {
-  
-
     final body = {
       "oid": oid,
       "userId": userId,
@@ -7382,7 +7382,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
       "chatMsg": chatMsg,
     };
 
-     if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         print("========== Create Change Order Request ==========");
         print(jsonEncode(body));
@@ -7469,7 +7469,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     double longitude,
     String mapLocation,
   ) async {
-   if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       await DatabaseHelper.instance.fetchAndSaveCommentHistory(mapLocation);
     }
     commentsData = await DatabaseHelper.instance.getCommentHistory(mapLocation);
@@ -8942,8 +8942,6 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     Map<String, dynamic> mapData,
     VoidCallback refreshDialog,
   ) async {
-   
-
     final Map<String, dynamic> saveData = {
       "mapLocation": mapData["mapLocation"]?.toString() ?? "",
       "comment": mapData["description"]?.toString() ?? "",
@@ -8952,7 +8950,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
       "status": 0,
     };
 
-     if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final response = await http.post(
           Uri.parse("${AppUrl.baseUrl}login_user/addComment"),
@@ -8976,7 +8974,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
 
           // Save successfully submitted comment
           await db.insert("commentHistoryTable", {
-          //  "id": responseData["id"] ?? 0,
+            //  "id": responseData["id"] ?? 0,
             "comment": mapData["description"]?.toString() ?? "",
             "userName": userName,
             "userId": mapData["userId"]?.toString() ?? "",

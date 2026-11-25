@@ -161,16 +161,16 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
   String selectedMaintStatus = "";
   List<String> selectedWorkTypesUpdate = [];
   final Map<String, Color> workTypeColors = {
-   "JARRAFF": const Color.fromARGB(255, 124, 61, 196),
-      "MOWING": const Color.fromARGB(255, 69, 42, 1),
-      "MINI JARRAFF": const Color.fromARGB(255, 160, 2, 2),
-      "BYL": const Color.fromARGB(255, 2, 212, 249),
-      "BUCKET": Colors.orange,
-      "GROUND": Color.fromARGB(255, 214, 193, 1),
-      // const Color.fromARGB(255, 231, 208, 2),
-      "CROSS-COUNTRY SPRAY": const Color.fromARGB(255, 46, 30, 134),
-      "ROADSIDE SPRAY": const Color.fromARGB(255, 1, 79, 3),
-      "NO SPRAY": const Color.fromARGB(255, 252, 199, 249),
+    "JARRAFF": const Color.fromARGB(255, 124, 61, 196),
+    "MOWING": const Color.fromARGB(255, 69, 42, 1),
+    "MINI JARRAFF": const Color.fromARGB(255, 160, 2, 2),
+    "BYL": const Color.fromARGB(255, 2, 212, 249),
+    "BUCKET": Colors.orange,
+    "GROUND": Color.fromARGB(255, 214, 193, 1),
+    // const Color.fromARGB(255, 231, 208, 2),
+    "CROSS-COUNTRY SPRAY": const Color.fromARGB(255, 46, 30, 134),
+    "ROADSIDE SPRAY": const Color.fromARGB(255, 1, 79, 3),
+    "NO SPRAY": const Color.fromARGB(255, 252, 199, 249),
   };
 
   ///
@@ -250,7 +250,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     }
   }
 
-////offline response time code changes
+  ////offline response time code changes
   bool isCheckingInternet = false;
   int responseTime = 0;
   Future<bool>? _internetCheckFuture;
@@ -344,7 +344,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     await _getCurrentLocation();
     _listenToLocationUpdates();
     // _loadGeoJSONBoundary();
-     ////offline response time code cahnges
+    ////offline response time code cahnges
     final online = await _hasFastInternet();
 
     if (!mounted) return;
@@ -451,10 +451,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     return Scaffold(
       appBar: AppBar(
         iconTheme: const IconThemeData(color: Colors.white),
-        title:  Text(
-          "IVM System Map",
-          style: TextStyle(color: Colors.white),
-        ),
+        title: Text("IVM System Map", style: TextStyle(color: Colors.white)),
         backgroundColor: const Color.fromARGB(255, 7, 59, 120),
         actions: [
           IconButton(
@@ -1995,7 +1992,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
   Future<String?> _showWorkColorDialog(BuildContext context) async {
     Map<String, Color> colorMap = {
-       "Jarraff": const Color.fromARGB(255, 124, 61, 196),
+      "Jarraff": const Color.fromARGB(255, 124, 61, 196),
       "Mowing": const Color.fromARGB(255, 69, 42, 1),
       "Mini Jarraff": const Color.fromARGB(255, 160, 2, 2),
       "BYL": const Color.fromARGB(255, 2, 212, 249),
@@ -2084,7 +2081,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     selectedMapObjects.clear();
     print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
     showLoader(context);
-   if (isOnline) {
+    if (isOnline) {
       // Internet available
       // await DatabaseHelper.instance.fetchAndSaveDropdownData(
       //   selectedYear.toString(),
@@ -5159,13 +5156,21 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                       "Job No",
                                       overHeadPolylines[index].jobNo,
                                     ),
+                                    // _detailRow(
+                                    //   "Distance",
+                                    //   "${overHeadPolylines[index].spanDistanceApi} miles",
+                                    // ),
                                     _detailRow(
                                       "Distance",
-                                      "${overHeadPolylines[index].spanDistanceApi} miles",
+                                      "${(((double.tryParse(overHeadPolylines[index].spanDistanceApi) ?? 0) * 100).truncate() / 100).toStringAsFixed(2)} miles",
                                     ),
+                                    // _detailRow(
+                                    //   "Total Distance",
+                                    //   "${overHeadPolylines[index].totalMilesApi} miles",
+                                    // ),
                                     _detailRow(
                                       "Total Distance",
-                                      "${overHeadPolylines[index].totalMilesApi} miles",
+                                      "${(((double.tryParse(overHeadPolylines[index].totalMilesApi) ?? 0) * 100).truncate() / 100).toStringAsFixed(2)} miles",
                                     ),
                                     _detailRow(
                                       "Create Date",
@@ -5987,7 +5992,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
   Future<void> submitMapData(List<Map<String, dynamic>> mapData) async {
     print("APIcalled");
-   if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final response = await http.post(
           Uri.parse("${AppUrl.baseUrl}login_user/createMap"),
@@ -6089,8 +6094,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     Map<String, dynamic> mapData,
     VoidCallback refreshDialog,
   ) async {
-  
-
     // if (connectivity.contains(ConnectivityResult.none)) {
     //   ScaffoldMessenger.of(
     //     context,
@@ -6348,7 +6351,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     return LatLng((minLat + maxLat) / 2, (minLng + maxLng) / 2);
   }
 
-   Color getColorFromName(String color, {Color? noSprayColor}) {
+  Color getColorFromName(String color, {Color? noSprayColor}) {
     switch (color.toUpperCase().trim()) {
       case "JARRAFF":
         return const Color.fromARGB(255, 124, 61, 196);
@@ -6363,12 +6366,12 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
         return const Color.fromARGB(255, 252, 199, 249);
       case "MOWING":
         return const Color.fromARGB(255, 69, 42, 1);
-        // const Color.fromARGB(255, 85, 51, 1);
+      // const Color.fromARGB(255, 85, 51, 1);
       case "BUCKET":
         return Colors.orange;
       case "GROUND":
         return Color.fromARGB(255, 214, 193, 1);
-        // const Color.fromARGB(255, 231, 208, 2);
+      // const Color.fromARGB(255, 231, 208, 2);
       case "CROSS-COUNTRY SPRAY":
         return const Color.fromARGB(255, 46, 30, 134);
       case "ROADSIDE SPRAY":
@@ -6921,7 +6924,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     // }
     //..................
 
-  if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final body = {"lines": selectedLines};
 
@@ -7316,7 +7319,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
   // }
 
   Future<List<Map<String, dynamic>>> loadReworkData() async {
- if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       await DatabaseHelper.instance.fetchAndSaveReworkHistory(
         token,
         id,
@@ -8101,8 +8104,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     required String year,
     required String chatMsg,
   }) async {
-   
-
     final body = {
       "oid": oid,
       "userId": userId,
@@ -8116,7 +8117,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
       "chatMsg": chatMsg,
     };
 
-   if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         print("========== Create Change Order Request ==========");
         print(jsonEncode(body));
@@ -8548,7 +8549,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     double longitude,
     String mapLocation,
   ) async {
- if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       await DatabaseHelper.instance.fetchAndSaveCommentHistory(mapLocation);
     }
     commentsData = await DatabaseHelper.instance.getCommentHistory(mapLocation);
@@ -9374,8 +9375,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     Map<String, dynamic> mapData,
     VoidCallback refreshDialog,
   ) async {
-   
-
     final Map<String, dynamic> saveData = {
       "mapLocation": mapData["mapLocation"]?.toString() ?? "",
       "comment": mapData["description"]?.toString() ?? "",
@@ -9384,7 +9383,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
       "status": 0,
     };
 
-     if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final response = await http.post(
           Uri.parse("${AppUrl.baseUrl}login_user/addComment"),
@@ -9408,7 +9407,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
           // Save successfully submitted comment
           await db.insert("commentHistoryTable", {
-          //  "id": responseData["id"] ?? 0,
+            //  "id": responseData["id"] ?? 0,
             "comment": mapData["description"]?.toString() ?? "",
             "userName": userName,
             "userId": mapData["userId"]?.toString() ?? "",

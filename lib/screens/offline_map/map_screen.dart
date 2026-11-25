@@ -201,7 +201,7 @@ class _MapScreenState extends State<MapScreen> {
     _initializeMap();
     WakelockPlus.enable();
     getUserType();
-     ensureCameraInitialized();
+    ensureCameraInitialized();
     _startListeningToCompass();
     /////
   }
@@ -2423,7 +2423,7 @@ class _MapScreenState extends State<MapScreen> {
     _createdByCO.text = userName;
     clearWorkTypes();
     //selectedMapObjects.clear();
-   // print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
+    // print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
     showLoader(context);
 
     if (isOnline) {
@@ -4861,13 +4861,21 @@ class _MapScreenState extends State<MapScreen> {
                                   "Job No",
                                   overHeadPolylines[index].jobNo,
                                 ),
+                                // _detailRow(
+                                //   "Distance",
+                                //   "${overHeadPolylines[index].spanDistanceApi} miles",
+                                // ),
                                 _detailRow(
                                   "Distance",
-                                  "${overHeadPolylines[index].spanDistanceApi} miles",
+                                  "${(((double.tryParse(overHeadPolylines[index].spanDistanceApi) ?? 0) * 100).truncate() / 100).toStringAsFixed(2)} miles",
                                 ),
+                                // _detailRow(
+                                //   "Total Distance",
+                                //   "${overHeadPolylines[index].totalMilesApi} miles",
+                                // ),
                                 _detailRow(
                                   "Total Distance",
-                                  "${overHeadPolylines[index].totalMilesApi} miles",
+                                  "${(((double.tryParse(overHeadPolylines[index].totalMilesApi) ?? 0) * 100).truncate() / 100).toStringAsFixed(2)} miles",
                                 ),
                                 _detailRow(
                                   "Create Date",
@@ -5399,7 +5407,7 @@ class _MapScreenState extends State<MapScreen> {
             print("buttonText1--------- $buttonText");
           } else if (buttonText == "update") {
             selectedMapObjectsUpdate.clear();
-             print("buttonText2--------- $buttonText");
+            print("buttonText2--------- $buttonText");
           }
 
           print("Submitted Successfully $selectedMapObjects");
