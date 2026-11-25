@@ -247,6 +247,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
   String selectedJobStatus = '';
   bool isSaveLoading = false;
   bool isYes = false;
+    String buttonText = "";
   @override
   void initState() {
     // TODO: implement initState
@@ -544,7 +545,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
         appBar: AppBar(
           iconTheme: const IconThemeData(color: Colors.white),
           title:  Text(
-            "${responseTime}ms IVM System Map",
+            "IVM System Map",
             style: TextStyle(color: Colors.white),
           ),
           backgroundColor: const Color.fromARGB(255, 7, 59, 120),
@@ -2280,8 +2281,8 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     userName = data.user!.fName.toString();
     _createdByCO.text = userName;
     clearWorkTypes();
-    selectedMapObjects.clear();
-    print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
+    // selectedMapObjects.clear();
+    // print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
     showLoader(context);
    if (isOnline) {
       // Internet available
@@ -4069,6 +4070,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                     : () async {
                                         setDialogState(() {
                                           isSaveLoading = true;
+                                             buttonText = "create";
                                         });
 
                                         try {
@@ -4635,6 +4637,9 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                           setDialogState(() {
                                             isEditModeColors = false;
                                             showUpdateCardView = true;
+                                           
+                                        buttonText = "update";
+                                     
 
                                             // Copy edited values to the actual list
                                             selectedWorkTypesUpdate =
@@ -5789,7 +5794,13 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text("Submitted Successfully")),
           );
-          selectedMapObjects.clear();
+              if (buttonText == "create") {
+            selectedMapObjects.clear();
+            print("buttonText1--------- $buttonText");
+          } else if (buttonText == "update") {
+            selectedMapObjectsUpdate.clear();
+             print("buttonText2--------- $buttonText");
+          }
           print("Submitted Successfully $selectedMapObjects");
           print("Updated Successfully $selectedMapObjectsUpdate");
           // overHeadData = await DatabaseHelper.instance.getOverHeadData(
@@ -5811,7 +5822,13 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text("Saved Offline")));
-        selectedMapObjects.clear();
+       if (buttonText == "create") {
+            selectedMapObjects.clear();
+            print("buttonText1--------- $buttonText");
+          } else if (buttonText == "update") {
+            selectedMapObjectsUpdate.clear();
+             print("buttonText2--------- $buttonText");
+          }
         print("Submitted Successfully $selectedMapObjects");
         Navigator.pop(context);
         showPopup = false;
@@ -5829,7 +5846,13 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("No Internet. Saved Offline")),
       );
-      selectedMapObjects.clear();
+          if (buttonText == "create") {
+            selectedMapObjects.clear();
+            print("buttonText1--------- $buttonText");
+          } else if (buttonText == "update") {
+            selectedMapObjectsUpdate.clear();
+             print("buttonText2--------- $buttonText");
+          }
       print("Submitted Successfully $selectedMapObjects");
       Navigator.pop(context);
       showPopup = false;

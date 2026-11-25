@@ -501,7 +501,7 @@ class _MapScreenGFState extends State<MapScreenGF> {
       appBar: AppBar(
         iconTheme: const IconThemeData(color: Colors.white),
         title:  Text(
-          "${responseTime}ms IVM System Map",
+          "IVM System Map",
           style: TextStyle(color: Colors.white),
         ),
         backgroundColor: const Color.fromARGB(255, 7, 59, 120),

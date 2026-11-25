@@ -265,26 +265,39 @@ class _RowMaintenanceSupervisorState extends State<RowMaintenanceSupervisor> {
                         alignment: Alignment.topCenter,
                         child: Column(
                           children: [
-                                                           InkWell(
-  onTap: () {
-    showRecentDownloadsDialog();
-  },
-  child: Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: const Color.fromARGB(255, 7, 59, 120),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
+                                           Column(
+                                              children: [
+                                                Text(
       "📵 You are Offline!",
       style: TextStyle(
-        color: Colors.white,
+        color: Colors.red,
         fontWeight: FontWeight.bold,
+        fontSize: 18,
       ),
     ),
-  ),
-),
-                            Image.asset(
+    SizedBox(height:4),
+                                                InkWell(
+                                                  onTap: () {
+                                                    showRecentDownloadsDialog();
+                                                  },
+                                                  child: Container(
+                                                    padding: const EdgeInsets.all(12),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color.fromARGB(255, 7, 59, 120),
+                                                      borderRadius: BorderRadius.circular(8),
+                                                    ),
+                                                    child: Text(
+                                                      "View Last Synced Data",
+                                                      style: TextStyle(
+                                                        color: Colors.white,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                              Image.asset(
                               'assets/empty_box.png',
                               height: 200,
                               width: 200,
@@ -3405,13 +3418,78 @@ class _RowMaintenanceSupervisorState extends State<RowMaintenanceSupervisor> {
       return StatefulBuilder(
         builder: (context, dialogSetState) {
           return AlertDialog(
-            title: const Text(
-              "Recent Map Downloads",
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+            title: Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Row(
+      children: [
+        Container(
+          height: 44,
+          width: 44,
+          decoration: BoxDecoration(
+            color: const Color.fromARGB(255, 234, 241, 250),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(
+            Icons.map_outlined,
+            color: Color.fromARGB(255, 7, 59, 120),
+            size: 24,
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Recent Map Downloads",
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: Color.fromARGB(255, 7, 59, 120),
+                ),
               ),
+            ],
+          ),
+        ),
+
+        const SizedBox(width: 5),
+
+        Container(
+          height: 34,
+          width: 34,
+          decoration: BoxDecoration(
+            color: const Color.fromARGB(255, 253, 236, 236),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: IconButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            padding: EdgeInsets.zero,
+            splashRadius: 18,
+            icon: const Icon(
+              Icons.close,
+              color: Color(0xFFDC2626),
+              size: 20,
             ),
+          ),
+        ),
+      ],
+    ),
+
+    const SizedBox(height: 10),
+
+    Container(
+      height: 1,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color.fromARGB(255, 7, 59, 120),
+        borderRadius: BorderRadius.circular(5),
+      ),
+    ),
+  ],
+),
             content: SizedBox(
               width: 500,
               child: Column(
@@ -3499,23 +3577,47 @@ class _RowMaintenanceSupervisorState extends State<RowMaintenanceSupervisor> {
   }
 },
                                 child: Card(
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(10),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                            "Substation: ${item['substation'] ?? '-'}"),
-                                        Text(
-                                            "Feeder: ${item['feederName'] ?? '-'}"),
-                                        Text(
-                                            "Job No: ${item['jobNo']}"),
-                                      ],
+                                    elevation: 0,
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    color: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      side: BorderSide(
+                                        color: Colors.grey.shade300,
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            flex: 4,
+                                            child: _buildDownloadBox(
+                                              "SUBSTATION",
+                                              "${item['substation'] ?? '-'}",
+                                            ),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Expanded(
+                                            flex: 3,
+                                            child: _buildDownloadBox(
+                                              "FEEDER",
+                                              "${item['feederName'] ?? '-'}",
+                                            ),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Expanded(
+                                            flex: 3,
+                                            child: _buildDownloadBox(
+                                              "JOB NO",
+                                              "${item['jobNo'] ?? '-'}",
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ),
                               );
                             },
                           ),
@@ -3523,12 +3625,6 @@ class _RowMaintenanceSupervisorState extends State<RowMaintenanceSupervisor> {
                 ],
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text("Close"),
-              ),
-            ],
           );
         },
       );
@@ -3573,7 +3669,7 @@ class _RowMaintenanceSupervisorState extends State<RowMaintenanceSupervisor> {
     );
   }
 
- Future<List<dynamic>> getRecentDownloads(String type) async {
+  Future<List<dynamic>> getRecentDownloads(String type) async {
   List<dynamic> allDownloads = [];
 
   if (type == 'IVM') {
@@ -3590,6 +3686,43 @@ class _RowMaintenanceSupervisorState extends State<RowMaintenanceSupervisor> {
   }).toList();
   // return allDownloads;
 }
+
+    Widget _buildDownloadBox(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 11),
+      decoration: BoxDecoration(
+        color: const Color.fromARGB(255, 237, 243, 250),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: Colors.blueGrey,
+              letterSpacing: 0.3,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Color.fromARGB(255, 7, 59, 120),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ignore: must_be_immutable

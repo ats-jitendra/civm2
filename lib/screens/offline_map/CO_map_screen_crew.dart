@@ -470,7 +470,7 @@ class _COMapScreenCrewState extends State<COMapScreenCrew> {
       appBar: AppBar(
         iconTheme: const IconThemeData(color: Colors.white),
         title:  Text(
-          "${responseTime}ms Change Order System Map",
+          "Change Order System Map",
           //"Live IVM System Map",
           style: TextStyle(color: Colors.white),
         ),
