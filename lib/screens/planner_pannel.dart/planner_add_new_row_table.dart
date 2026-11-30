@@ -1883,11 +1883,11 @@ class _PlannerAddNewRowTableState extends State<PlannerAddNewRowTable> {
         await DatabaseHelper.instance.getLatest10MapDownloadsCO();
   }
 
-  // return allDownloads.where((item) {
-  //   final jobNo = item['jobNo'];
-  //   return jobNo != null && jobNo.toString().trim().isNotEmpty;
-  // }).toList();
-  return allDownloads;
+  return allDownloads.where((item) {
+    final jobNo = item['jobNo'];
+    return jobNo != null && jobNo.toString().trim().isNotEmpty;
+  }).toList();
+ // return allDownloads;
 }
 
    Widget _buildDownloadBox(String label, String value) {
