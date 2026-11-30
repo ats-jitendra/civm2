@@ -248,6 +248,24 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
   bool isSaveLoading = false;
   bool isYes = false;
   String buttonText = "";
+
+  List<Map<String, dynamic>> availableLines = [];
+  List<Map<String, dynamic>> lines = [];
+  final Map<String, Color> workTypeColors = {
+    "JARRAFF": const Color.fromARGB(255, 124, 61, 196),
+    "MOWING": const Color.fromARGB(255, 69, 42, 1),
+    "MINI JARRAFF": const Color.fromARGB(255, 160, 2, 2),
+    "BYL": const Color.fromARGB(255, 2, 212, 249),
+    "BUCKET": Colors.orange,
+    "GROUND": Color.fromARGB(255, 214, 193, 1),
+    // const Color.fromARGB(255, 231, 208, 2),
+    "CROSS-COUNTRY SPRAY": const Color.fromARGB(255, 46, 30, 134),
+    "ROADSIDE SPRAY": const Color.fromARGB(255, 1, 79, 3),
+    "NO SPRAY": const Color.fromARGB(255, 252, 199, 249),
+  };
+  //////layer changes 11-25-2026
+  bool _isMarkAsCompletedSubmit = false;
+  /////////////////////////////
   @override
   void initState() {
     // TODO: implement initState
@@ -263,7 +281,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     WakelockPlus.enable();
     getUserType();
     /////
-    cameraInit();
+     cameraInit();
     _startListeningToCompass();
   }
 
@@ -982,6 +1000,14 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                           !showSecondaryOverHeadLayer) {
                                         return <Polyline>[];
                                       }
+                                      ////Mark as Completed grey fix---
+                                      final isMarkAsCompletedForThisSpan = lines
+                                          .any(
+                                            (e) =>
+                                                e["mapId"] ==
+                                                polyline.oid.toString(),
+                                          );
+
                                       final maintTypes = polyline.maintType
                                           .split(",")
                                           .map((e) => e.trim().toUpperCase())
@@ -1039,7 +1065,10 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                           Polyline(
                                             points: polyline.points,
                                             strokeWidth: 12,
-                                            color: polyline.originalColor,
+                                            ////Mark as Completed grey fix---
+                                            color: isMarkAsCompletedForThisSpan
+                                                ? Colors.grey
+                                                : polyline.originalColor,
                                           ),
                                         ];
                                       }
@@ -1056,11 +1085,15 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                             ? maintStatuses[i].toLowerCase()
                                             : "";
 
+                                        ////Mark as Completed grey fix---
                                         final Color color =
-                                            status == "completed" ||
-                                                status == "rework completed" ||
-                                                status == "final completed" ||
-                                                status == "passed"
+                                            isMarkAsCompletedForThisSpan
+                                            ? Colors.grey
+                                            : status == "completed" ||
+                                                  status ==
+                                                      "rework completed" ||
+                                                  status == "final completed" ||
+                                                  status == "passed"
                                             ? Colors.grey
                                             : getColorFromName(
                                                 type,
@@ -1090,7 +1123,10 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                             ? maintStatuses[i].toLowerCase()
                                             : "";
 
-                                        if (status == "completed" ||
+                                        ////Mark as Completed grey fix---
+                                        if (isMarkAsCompletedForThisSpan) {
+                                          visibleColors.add(Colors.grey);
+                                        } else if (status == "completed" ||
                                             status == "rework completed" ||
                                             status == "final completed" ||
                                             status == "passed") {
@@ -1112,14 +1148,14 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                         visibleColors.length,
                                       );
 
-                                      final List<Polyline> lines = [];
+                                      final List<Polyline> splitPolylines = [];
 
                                       for (
                                         int i = 0;
                                         i < splitPoints.length - 1;
                                         i++
                                       ) {
-                                        lines.add(
+                                        splitPolylines.add(
                                           Polyline(
                                             points: [
                                               splitPoints[i],
@@ -1131,7 +1167,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                         );
                                       }
 
-                                      return lines;
+                                      return splitPolylines;
                                     }).toList(),
                                   ), //////////////////////////////////added20-8-2026
                                 //-------------------------
@@ -1320,8 +1356,8 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                       .jobNo
                                       .trim(),
                                 )
-                                ? const SizedBox.shrink()
-                                // _buildPolylineMarkAsReadPopup()
+                                // ? const SizedBox.shrink()
+                                ? _buildPolylineMarkAsReadPopup()
                                 : _buildPolylinePopup(),
                             // : const SizedBox.shrink(), // Don't show inline popup
                           ),
@@ -2269,7 +2305,8 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
   String id = "";
   String token = "";
   String userName = "";
-
+  String loginId = "";
+  String maintType = "";
   Future<void> loadApiData() async {
     final userPreferences = Provider.of<UserPref>(context, listen: false);
     UserModel data = await userPreferences.getUser();
@@ -2278,6 +2315,9 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     userName = data.user!.fName.toString();
     _createdByCO.text = userName;
     clearWorkTypes();
+    lines.clear();
+    print('line1---------$lines');
+
     // selectedMapObjects.clear();
     // print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
     showLoader(context);
@@ -2403,6 +2443,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
             service: row["service"]?.toString() ?? "",
             jobStatus: row["jobStatus"]?.toString() ?? "",
             completedMiles: row["completedMiles"]?.toString() ?? "",
+            sharedCrewIds: row["sharedCrewIds"]?.toString() ?? "",
           ),
           /////-------
         );
@@ -2428,7 +2469,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
           height: 28,
           child: GestureDetector(
             onTap: () {
-              _showDetailsPopupUpdate(i);
+              //    _showDetailsPopupUpdate(i);
             },
             child: Image.asset("assets/note_icon_n.png"),
             //const Icon(Icons.chat, color: Colors.white, size: 30),
@@ -2501,7 +2542,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
 
           child: GestureDetector(
             onTap: () {
-              _showDetailsPopupUpdate(i);
+              //  _showDetailsPopupUpdate(i);
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -2883,10 +2924,17 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
 
       availableWorkTypes.addAll(types);
     }
-
-    workLayerVisibility.updateAll((key, value) {
-      return availableWorkTypes.contains(key.toUpperCase());
-    });
+    if (_isMarkAsCompletedSubmit == false) {
+      workLayerVisibility.updateAll((key, value) {
+        return availableWorkTypes.contains(key.toUpperCase());
+      });
+    } else {
+      print("1111111$_isMarkAsCompletedSubmit");
+      setState(() {
+        _isMarkAsCompletedSubmit = false;
+      });
+      print("22222$_isMarkAsCompletedSubmit");
+    }
     // atleast one child work layer is selected.
     showMaintLayer = workLayerVisibility.values.any((isSelected) => isSelected);
 
@@ -3330,7 +3378,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
           showPopup = true;
         });
 
-        _showDetailsPopupUpdate(index);
+        // _showDetailsPopupUpdate(index);
       }
 
       _updatePopupPosition();
@@ -3597,6 +3645,61 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
   Widget _buildPolylineMarkAsReadPopup() {
     print('open popup');
     print('jobNo------- ${overHeadPolylines[selectedPolylineIndex!].jobNo}');
+    final polyline = overHeadPolylines[selectedPolylineIndex!];
+
+    // If Mark As Read is already checked globally,
+    // automatically add this span's maintTypes.
+    if (isMarkAsRead) {
+      final maintTypes = polyline.maintType
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      final maintStatuses = polyline.maintStatus
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      final coordinateIds = polyline.coordinateIds
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      for (int i = 0; i < maintTypes.length; i++) {
+        final maintType = maintTypes[i];
+
+        final maintStatus = i < maintStatuses.length ? maintStatuses[i] : "";
+
+        // Skip completed maintenance types
+        if (maintStatus.toUpperCase() != "PENDING" &&
+            maintStatus.toUpperCase() != "FAILED" &&
+            maintStatus.toUpperCase() != "REWORK") {
+          continue;
+        }
+
+        final parentFeatureId = i < coordinateIds.length
+            ? coordinateIds[i]
+            : "";
+
+        final exists = lines.any(
+          (e) =>
+              e["parentFeatureId"] == parentFeatureId &&
+              e["maintTypes"] == maintType,
+        );
+
+        if (!exists) {
+          lines.add({
+            "mapId": polyline.oid.toString(),
+            "crewId": id.toString(),
+            "parentFeatureId": parentFeatureId,
+            "maintTypes": maintType,
+            "tokenNo": widget.jobNo,
+          });
+        }
+      }
+    }
+
+    print("lines######small $lines");
     return Material(
       color: Colors.transparent,
       child: Column(
@@ -3689,29 +3792,123 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                   ),
                   const SizedBox(height: 8),
 
-                  const SizedBox(height: 8),
+                  Builder(
+                    builder: (context) {
+                      final polyline =
+                          overHeadPolylines[selectedPolylineIndex!];
 
-                  // Row(
-                  //   children: [
-                  //     Checkbox(
-                  //       value: isMarkAsRead,
-                  //       activeColor: Colors.green,
-                  //       onChanged: (value) {
-                  //         setState(() {
-                  //           isMarkAsRead = value ?? false;
-                  //         });
-                  //       },
-                  //     ),
-                  //     const SizedBox(width: 4),
-                  //     const Text(
-                  //       "Mark As Read",
-                  //       style: TextStyle(
-                  //         fontSize: 16,
-                  //         fontWeight: FontWeight.w600,
-                  //       ),
-                  //     ),
-                  //   ],
-                  // ),
+                      final jobStatus = selectedJobStatus.trim().toUpperCase();
+
+                      final maintTypes = polyline.maintType
+                          .split(',')
+                          .map((e) => e.trim())
+                          .toList();
+
+                      final maintStatuses = polyline.maintStatus
+                          .split(',')
+                          .map((e) => e.trim().toUpperCase())
+                          .toList();
+
+                      final coordinateIds = polyline.coordinateIds
+                          .split(',')
+                          .map((e) => e.trim())
+                          .toList();
+
+                      final hasPendingStatus = maintStatuses.any(
+                        (status) =>
+                            status == 'PENDING' ||
+                            status == 'FAILED' ||
+                            status == 'REWORK',
+                      );
+
+                      final shouldShowMarkAsCompleted =
+                          ![
+                            'PENDING',
+                            'CLOSED',
+                            'COMPLETED',
+                          ].contains(jobStatus) &&
+                          hasPendingStatus;
+
+                      if (!shouldShowMarkAsCompleted) {
+                        return const Padding(
+                          padding: EdgeInsets.only(left: 8.0),
+                          child: Text(
+                            'Select Vegetation',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Checkbox(
+                            value: isMarkAsRead,
+                            activeColor: Colors.green,
+                            onChanged: (value) {
+                              setState(() {
+                                isMarkAsRead = value ?? false;
+
+                                if (isMarkAsRead) {
+                                  for (int i = 0; i < maintTypes.length; i++) {
+                                    final status = i < maintStatuses.length
+                                        ? maintStatuses[i]
+                                        : '';
+
+                                    if (status != 'PENDING' &&
+                                        status != 'FAILED' &&
+                                        status != 'REWORK') {
+                                      continue;
+                                    }
+
+                                    final parentFeatureId =
+                                        i < coordinateIds.length
+                                        ? coordinateIds[i]
+                                        : '';
+
+                                    final exists = lines.any(
+                                      (e) =>
+                                          e['mapId'] ==
+                                              polyline.oid.toString() &&
+                                          e['parentFeatureId'] ==
+                                              parentFeatureId &&
+                                          e['maintTypes'] == maintTypes[i],
+                                    );
+
+                                    if (!exists) {
+                                      lines.add({
+                                        'mapId': polyline.oid.toString(),
+                                        'crewId': id.toString(),
+                                        'parentFeatureId': parentFeatureId,
+                                        'maintTypes': maintTypes[i],
+                                        'tokenNo': widget.jobNo,
+                                      });
+                                    }
+                                  }
+                                } else {
+                                  lines.removeWhere(
+                                    (e) =>
+                                        e['mapId'] == polyline.oid.toString(),
+                                  );
+                                }
+
+                                print('Updated lines: $lines');
+                              });
+                            },
+                          ),
+                          const SizedBox(width: 4),
+                          const Flexible(
+                            child: Text(
+                              'Mark as Completed',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -4225,7 +4422,12 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
       // ADD allPending HERE
       allPending =
           maintStatuses.isNotEmpty &&
-          maintStatuses.every((status) => status == 'Pending');
+          maintStatuses.any(
+            (status) =>
+                status.trim().toUpperCase() == 'PENDING' ||
+                status.trim().toUpperCase() == 'FAILED' ||
+                status.trim().toUpperCase() == 'REWORK',
+          );
 
       print('maintStatuses: $maintStatuses');
       print('allPending: $allPending');
@@ -4363,6 +4565,182 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                             ),
                           ],
                         ),
+                        ///////////////mark as complete changes 11-26-2026
+                        Builder(
+                          builder: (context) {
+                            final polyline = overHeadPolylines[index];
+
+                            final maintTypes = polyline.maintType
+                                .split(',')
+                                .map((e) => e.trim())
+                                .toList();
+
+                            final maintStatuses = polyline.maintStatus
+                                .split(',')
+                                .map((e) => e.trim().toUpperCase())
+                                .toList();
+
+                            final coordinateIds = polyline.coordinateIds
+                                .split(',')
+                                .map((e) => e.trim())
+                                .toList();
+
+                            final selectedType = selectedMaintType
+                                .trim()
+                                .toUpperCase();
+
+                            final selectedIndex = maintTypes.indexWhere(
+                              (type) => type.toUpperCase() == selectedType,
+                            );
+
+                            final selectedStatus =
+                                selectedIndex >= 0 &&
+                                    selectedIndex < maintStatuses.length
+                                ? maintStatuses[selectedIndex]
+                                : '';
+
+                            final jobStatus = selectedJobStatus
+                                .trim()
+                                .toUpperCase();
+
+                            final shouldShowRow =
+                                ![
+                                  'PENDING',
+                                  'CLOSED',
+                                  'COMPLETED',
+                                ].contains(jobStatus) &&
+                                (selectedStatus == 'PENDING' ||
+                                    selectedStatus == 'FAILED' ||
+                                    selectedStatus == 'REWORK');
+
+                            print('selectedMaintType: $selectedMaintType');
+                            print('selectedStatus: $selectedStatus');
+                            print('jobStatus: $jobStatus');
+                            print('shouldShowRow: $shouldShowRow');
+
+                            if (!shouldShowRow) {
+                              return const SizedBox.shrink();
+                            }
+
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.start,
+                              children: [
+                                Checkbox(
+                                  value: isMarkAsRead,
+                                  activeColor: Colors.green,
+                                  onChanged: (value) {
+                                    setDialogState(() {
+                                      isMarkAsRead = value ?? false;
+
+                                      if (isMarkAsRead) {
+                                        for (
+                                          int i = 0;
+                                          i < maintTypes.length;
+                                          i++
+                                        ) {
+                                          final status =
+                                              i < maintStatuses.length
+                                              ? maintStatuses[i]
+                                                    .trim()
+                                                    .toUpperCase()
+                                              : '';
+
+                                          if (status != 'PENDING' &&
+                                              status != 'FAILED' &&
+                                              status != 'REWORK') {
+                                            continue;
+                                          }
+
+                                          final parentFeatureId =
+                                              i < coordinateIds.length
+                                              ? coordinateIds[i]
+                                              : '';
+
+                                          if (parentFeatureId.isEmpty) continue;
+
+                                          final exists = lines.any(
+                                            (e) =>
+                                                e['mapId'] ==
+                                                    polyline.oid.toString() &&
+                                                e['parentFeatureId']
+                                                        .toString() ==
+                                                    parentFeatureId &&
+                                                e['maintTypes']
+                                                        .toString()
+                                                        .toUpperCase() ==
+                                                    maintTypes[i]
+                                                        .trim()
+                                                        .toUpperCase(),
+                                          );
+
+                                          if (!exists) {
+                                            lines.add({
+                                              'mapId': polyline.oid.toString(),
+                                              'crewId': id.toString(),
+                                              'parentFeatureId':
+                                                  parentFeatureId,
+                                              'maintTypes': maintTypes[i],
+                                              'tokenNo': widget.jobNo,
+                                            });
+                                          }
+                                        }
+                                      } else {
+                                        lines.removeWhere(
+                                          (e) =>
+                                              e['mapId'] ==
+                                                  polyline.oid.toString() &&
+                                              e['maintTypes']
+                                                      .toString()
+                                                      .toUpperCase() ==
+                                                  selectedType,
+                                        );
+                                      }
+
+                                      print('Updated lines: $lines');
+                                    });
+                                  },
+                                ),
+                                const Text(
+                                  'Mark as Completed',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                InkWell(
+                                  onTap: isMarkAsRead
+                                      ? () async {
+                                          _showSubmitProgressDialog(index);
+                                        }
+                                      : null,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Opacity(
+                                    opacity: isMarkAsRead ? 1.0 : 0.4,
+                                    child: Container(
+                                      height: 30,
+                                      width: 64,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: Colors.green,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Text(
+                                        'Submit',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        //////////////////////////
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
@@ -4399,7 +4777,12 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                               ? workTypeColors.entries.where(
                                                   (entry) =>
                                                       selectedWorkTypesUpdate
-                                                          .contains(entry.key),
+                                                          .contains(
+                                                            entry.key,
+                                                          ) &&
+                                                      workLayerVisibility[entry
+                                                              .key] ==
+                                                          true,
                                                 )
                                               : workTypeColors.entries)
                                           .map((entry) {
@@ -5043,7 +5426,42 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                               );
                             },
                           ),
-
+                        ///////////////mark as complete changes 11-26-2026
+                        if (selectedMaintStatus.trim().toLowerCase() ==
+                                "completed" ||
+                            selectedMaintStatus.trim().toLowerCase() ==
+                                "final completed")
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(top: 10),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.green.shade300),
+                            ),
+                            child: Row(
+                              children: const [
+                                Icon(
+                                  Icons.check_circle,
+                                  color: Colors.green,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    "This segment is already completed.",
+                                    style: TextStyle(
+                                      color: Colors.green,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ////////////////////////
                         const SizedBox(height: 8),
 
                         Container(
@@ -9106,6 +9524,492 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     return progress;
   }
 
+  //////mark as completed changes 11-26-2026
+  void _showSubmitProgressDialog(int index) {
+    final polyline = overHeadPolylines[index];
+
+    final Set<String> allowedTypes = {};
+
+    final types = polyline.maintType.split(',').map((e) => e.trim()).toList();
+
+    final statuses = polyline.maintStatus
+        .split(',')
+        .map((e) => e.trim().toUpperCase())
+        .toList();
+
+    for (int i = 0; i < types.length; i++) {
+      final type = types[i].trim().toUpperCase();
+      final status = i < statuses.length ? statuses[i] : '';
+
+      if (status.toUpperCase() == 'PENDING' && type.isNotEmpty) {
+        allowedTypes.add(type);
+      }
+    }
+    print("allowedTypes debug $allowedTypes");
+
+    availableLines = lines
+        .where((e) {
+          final type = e['maintTypes'].toString().trim().toUpperCase();
+          return allowedTypes.contains(type);
+        })
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    // availableLines = lines
+    // .map((e) => Map<String, dynamic>.from(e))
+    // .toList();
+    print("availableLines debug $availableLines");
+    print("Lines debug $lines");
+    ///////it gives only the particular span maintypes----issue
+    // final spanItems =
+    //     allowedTypes
+    //         .map((type) => <String, dynamic>{'maintTypes': type})
+    //         .toList()
+    //       ..sort(
+    //         (a, b) => (a['maintTypes'] as String).compareTo(
+    //           b['maintTypes'] as String,
+    //         ),
+    //       );
+    // print("span items debug $spanItems");
+    ///////all the pending maintTypes-------bug fix 11-26-2026
+    final spanItems =
+        lines
+            .map((e) => e['maintTypes'].toString().trim().toUpperCase())
+            .where(
+              (type) => type.isNotEmpty && workLayerVisibility[type] == true,
+            )
+            .toSet()
+            .map((type) => <String, dynamic>{'maintTypes': type})
+            .toList()
+          ..sort(
+            (a, b) => (a['maintTypes'] as String).compareTo(
+              b['maintTypes'] as String,
+            ),
+          );
+
+    print("span items debug $spanItems");
+
+    List<String> tempSelectedTypes = [];
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        String? selectionError;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    /// Header
+                    Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF3FF),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFF073B78).withOpacity(0.2),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.assignment_turned_in,
+                            color: Color(0xFF073B78),
+                            size: 24,
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        const Text(
+                          "Submit Progress",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF073B78),
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        "Which maintenance progress would you like to submit? (Select one or more)",
+                        style: TextStyle(
+                          fontSize: 15,
+                          // fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: spanItems.map((item) {
+                        final String type = item["maintTypes"];
+                        final bool isSelected = tempSelectedTypes.contains(
+                          type,
+                        );
+
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          // onTap: () {
+                          //   setDialogState(() {
+                          //     if (tempSelectedTypes.contains(type)) {
+                          //       // Uncheck
+                          //       tempSelectedTypes.remove(type);
+
+                          //       // Remove all selected objects having this maintType
+                          //       lines.removeWhere(
+                          //         (e) => e["maintTypes"] == type,
+                          //       );
+                          //     } else {
+                          //       // Check
+                          //       tempSelectedTypes.add(type);
+
+                          //       // Find every object having this maintType
+                          //       final items = availableLines.where(
+                          //         (e) => e["maintTypes"] == type,
+                          //       );
+
+                          //       for (final item in items) {
+                          //         lines.add(Map<String, dynamic>.from(item));
+                          //       }
+                          //     }
+
+                          //     print("Available : $availableLines");
+                          //     print("Selected : $tempSelectedTypes");
+                          //     print("Lines : $lines");
+                          //     if (tempSelectedTypes.isNotEmpty) {
+                          //       selectionError = null;
+                          //     }
+                          //   });
+                          // },
+                          onTap: () {
+                            setDialogState(() {
+                              final normalizedType = type.trim().toUpperCase();
+
+                              final isCurrentlySelected = tempSelectedTypes.any(
+                                (selected) =>
+                                    selected.trim().toUpperCase() ==
+                                    normalizedType,
+                              );
+
+                              if (isCurrentlySelected) {
+                                // Uncheck this maintenance type.
+                                tempSelectedTypes.removeWhere(
+                                  (selected) =>
+                                      selected.trim().toUpperCase() ==
+                                      normalizedType,
+                                );
+
+                                lines.removeWhere(
+                                  (e) =>
+                                      e['maintTypes']
+                                          .toString()
+                                          .trim()
+                                          .toUpperCase() ==
+                                      normalizedType,
+                                );
+                              } else {
+                                // Check this maintenance type.
+                                tempSelectedTypes.add(type);
+
+                                final matchingItems = availableLines.where(
+                                  (e) =>
+                                      e['maintTypes']
+                                          .toString()
+                                          .trim()
+                                          .toUpperCase() ==
+                                      normalizedType,
+                                );
+
+                                for (final item in matchingItems) {
+                                  final alreadyExists = lines.any(
+                                    (existing) =>
+                                        existing['parentFeatureId'] ==
+                                            item['parentFeatureId'] &&
+                                        existing['maintTypes']
+                                                .toString()
+                                                .trim()
+                                                .toUpperCase() ==
+                                            normalizedType,
+                                  );
+
+                                  if (!alreadyExists) {
+                                    lines.add(Map<String, dynamic>.from(item));
+                                  }
+                                }
+                              }
+
+                              if (tempSelectedTypes.isNotEmpty) {
+                                selectionError = null;
+                              }
+
+                              debugPrint('Allowed types: $allowedTypes');
+                              debugPrint(
+                                'Available objects: ${availableLines.length}',
+                              );
+                              debugPrint('Selected types: $tempSelectedTypes');
+                              debugPrint('Lines: $lines');
+                            });
+                          },
+
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  color: workTypeColors[type] ?? Colors.grey,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? Colors.black
+                                        : Colors.grey.shade400,
+                                    width: isSelected ? 3 : 1,
+                                  ),
+                                  boxShadow: isSelected
+                                      ? [
+                                          const BoxShadow(
+                                            color: Colors.black26,
+                                            blurRadius: 6,
+                                            offset: Offset(0, 2),
+                                          ),
+                                        ]
+                                      : [],
+                                ),
+                                child: isSelected
+                                    ? const Icon(
+                                        Icons.check,
+                                        color: Colors.white,
+                                        size: 22,
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(height: 6),
+                              SizedBox(
+                                width: 72,
+                                child: Text(
+                                  type,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+
+                    // Your maintenance type UI here
+                    if (selectionError != null) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          selectionError!,
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 24),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(45),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                            },
+                            child: const Text("Cancel"),
+                          ),
+                        ),
+
+                        const SizedBox(width: 12),
+
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF073B78),
+                              minimumSize: const Size.fromHeight(45),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () {
+                              // if (tempSelectedTypes.isEmpty) {
+                              //   ScaffoldMessenger.of(context).showSnackBar(
+                              //     const SnackBar(
+                              //       content: Text(
+                              //         "Please select at least one maintenance type.",
+                              //       ),
+                              //     ),
+                              //   );
+                              //   return;
+                              // }
+                              if (tempSelectedTypes.isEmpty) {
+                                setDialogState(() {
+                                  selectionError =
+                                      "Please select at least one maintenance type.";
+                                });
+                                return;
+                              }
+                              setState(() {
+                                selectedWorkTypesUpdate = List<String>.from(
+                                  tempSelectedTypes,
+                                );
+                              });
+
+                              Navigator.pop(dialogContext);
+                              print("tempSelectedTypes $tempSelectedTypes");
+                              // Call your API here
+                              submitMarkAsRead(tempSelectedTypes);
+                            },
+                            child: const Text(
+                              "Submit",
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> submitMarkAsRead(List tempSelectedTypes) async {
+    if (lines.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please mark the span as read first.")),
+      );
+      return;
+    }
+    /////////newly added code for bug fix
+    final List<Map<String, dynamic>> selectedLines = lines
+        .where(
+          (line) => tempSelectedTypes.contains(line["maintTypes"]?.toString()),
+        )
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+
+    // if (selectedLines.isEmpty) {
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(
+    //       content: Text("Please select at least one maintenance type."),
+    //     ),
+    //   );
+    //   return;
+    // }
+    //..................
+
+    if (await _hasFastInternet()) {
+      try {
+        final body = {"lines": selectedLines};
+
+        print("========== Mark As Read Request ==========");
+        print(jsonEncode(body));
+
+        final response = await http.post(
+          Uri.parse("${AppUrl.baseUrl}login_user/updateCompletionFlag"),
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer $token",
+          },
+          body: jsonEncode(body),
+        );
+        print("body submit progress--${jsonEncode(body)}");
+        print("Status Code : ${response.statusCode}");
+        print("Response : ${response.body}");
+
+        if (response.statusCode == 200) {
+          // await DatabaseHelper.instance.updateMarkAsReadStatus(lines, 1);
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                "Marked ${tempSelectedTypes.length} segment(s) as complete.",
+              ),
+            ),
+          );
+
+          lines.clear();
+          Navigator.pop(context);
+          setState(() {
+            _isMarkAsCompletedSubmit = true;
+          });
+
+          await loadApiData();
+        }
+      } catch (e) {
+        print(jsonEncode(lines));
+        await DatabaseHelper.instance.saveOfflineMarkAsRead(lines);
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Saved Offline")));
+
+        lines.clear();
+        Navigator.pop(context);
+        setState(() {
+          _isMarkAsCompletedSubmit = true;
+        });
+        await loadApiData();
+      }
+    } else {
+      print(jsonEncode(lines));
+      await DatabaseHelper.instance.saveOfflineMarkAsRead(lines);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("No Internet. Saved Offline")),
+      );
+
+      lines.clear();
+      Navigator.pop(context);
+      setState(() {
+        _isMarkAsCompletedSubmit = true;
+      });
+      await loadApiData();
+    }
+  }
+
   //////////
 }
 
@@ -9149,6 +10053,7 @@ class OverHeadPolylineData {
   final String service;
   final String jobStatus;
   final String completedMiles;
+  final String sharedCrewIds;
 
   OverHeadPolylineData({
     required this.phase,
@@ -9181,6 +10086,7 @@ class OverHeadPolylineData {
     required this.service,
     required this.jobStatus,
     required this.completedMiles,
+    required this.sharedCrewIds,
   });
 }
 

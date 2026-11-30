@@ -202,7 +202,9 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
   bool isSaveLoading = false;
   String selectedJobStatus = "";
   bool _isWorkLayerInitialized = false;
-
+  //////layer changes 11-25-2026
+  bool _isMarkAsCompletedSubmit = false;
+  /////////////////////////////
   @override
   void initState() {
     // TODO: implement initState
@@ -2688,24 +2690,34 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     // workLayerVisibility.updateAll((key, value) {
     //   return availableWorkTypes.contains(key.toUpperCase());
     // });
-    /////checkbox according to crew maintType initially
-    if (_isWorkLayerInitialized == false) {
-      final Set<String> userMaintTypes = maintType
-          .split(',')
-          .map((type) => type.trim().toUpperCase())
-          .where((type) => type.isNotEmpty)
-          .toSet();
-      workLayerVisibility.updateAll((key, value) {
-        final normalizedKey = key.trim().toUpperCase();
+    if (_isMarkAsCompletedSubmit == false) {
+      /////checkbox according to crew maintType initially
+      if (_isWorkLayerInitialized == false) {
+        final Set<String> userMaintTypes = maintType
+            .split(',')
+            .map((type) => type.trim().toUpperCase())
+            .where((type) => type.isNotEmpty)
+            .toSet();
+        workLayerVisibility.updateAll((key, value) {
+          final normalizedKey = key.trim().toUpperCase();
 
-        return userMaintTypes.contains(normalizedKey) &&
-            availableWorkTypes.contains(normalizedKey);
-      });
-      _isWorkLayerInitialized = true;
+          return userMaintTypes.contains(normalizedKey) &&
+              availableWorkTypes.contains(normalizedKey);
+        });
+        _isWorkLayerInitialized = true;
+        print("intiial method----------------");
+      } else {
+        workLayerVisibility.updateAll((key, value) {
+          return availableWorkTypes.contains(key.toUpperCase());
+        });
+        print("Local method-------------------------");
+      }
     } else {
-      workLayerVisibility.updateAll((key, value) {
-        return availableWorkTypes.contains(key.toUpperCase());
+      print("1111111$_isMarkAsCompletedSubmit");
+      setState(() {
+        _isMarkAsCompletedSubmit = false;
       });
+      print("22222$_isMarkAsCompletedSubmit");
     }
 
     // atleast one child work layer is selected.
@@ -3706,7 +3718,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                               return sharedCrewIds.contains(currentLoginId);
                             }
 
-                            if (status == 'REWORK') {
+                            if (status == 'REWORK' || status == 'FAILED') {
                               return assignedCrew == currentLoginId;
                             }
 
@@ -3779,7 +3791,8 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
                                     final canMarkComplete = status == 'PENDING'
                                         ? sharedCrewIds.contains(currentLoginId)
-                                        : status == 'REWORK'
+                                        : (status == 'REWORK' ||
+                                              status == 'FAILED')
                                         ? assignedCrew == currentLoginId
                                         : false;
 
@@ -3815,76 +3828,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                         e['mapId'] == polyline.oid.toString(),
                                   );
                                 }
-                                /////old code without sharecrewid
-                                // if (isMarkAsRead) {
-                                //   for (int i = 0; i < maintTypes.length; i++) {
-                                //     final type = maintTypes[i].toUpperCase();
-
-                                //     final status = i < maintStatuses.length
-                                //         ? maintStatuses[i]
-                                //         : '';
-
-                                //     // Only process the user's maintenance types.
-                                //     if (!userMaintTypes.contains(type)) {
-                                //       continue;
-                                //     }
-
-                                //     // Skip completed maintenance types.
-                                //     if (status == 'COMPLETED') {
-                                //       continue;
-                                //     }
-
-                                //     final assignedCrew =
-                                //         i < assignedCrewIds.length
-                                //         ? assignedCrewIds[i]
-                                //         : '';
-
-                                //     final isAssignedCrew =
-                                //         assignedCrew == currentLoginId;
-
-                                //     // REWORK can only be marked by its assigned crew.
-                                //     if (status == 'REWORK' && !isAssignedCrew) {
-                                //       continue;
-                                //     }
-
-                                //     // Only allow eligible statuses.
-                                //     if (!{
-                                //       'PENDING',
-                                //       'FAILED',
-                                //       'REWORK',
-                                //     }.contains(status)) {
-                                //       continue;
-                                //     }
-
-                                //     final parentFeatureId =
-                                //         i < coordinateIds.length
-                                //         ? coordinateIds[i]
-                                //         : '';
-
-                                //     final exists = lines.any(
-                                //       (e) =>
-                                //           e['parentFeatureId'] ==
-                                //               parentFeatureId &&
-                                //           e['maintTypes'] == maintTypes[i],
-                                //     );
-
-                                //     if (!exists) {
-                                //       lines.add({
-                                //         'mapId': polyline.oid.toString(),
-                                //         'crewId': id.toString(),
-                                //         'parentFeatureId': parentFeatureId,
-                                //         'maintTypes': maintTypes[i],
-                                //         'tokenNo': widget.jobNo,
-                                //       });
-                                //     }
-                                //   }
-                                // } else {
-                                //   // Remove only this span's selected objects.
-                                //   lines.removeWhere(
-                                //     (e) =>
-                                //         e['mapId'] == polyline.oid.toString(),
-                                //   );
-                                // }
 
                                 print('Updated lines: $lines');
                               });
@@ -4603,13 +4546,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                           ),
                         ],
                       ),
-                      // if (selectedJobStatus == "ASSIGNED")
-                      //   (selectedMaintStatus.trim().toLowerCase() == "rework" ||
-                      //           selectedMaintStatus.trim().toLowerCase() ==
-                      //               "pending" ||
-                      //           selectedMaintStatus.trim().toLowerCase() ==
-                      //               "failed")
-                      // ?
 
                       /////checkbox according to crew maintType initially
                       Builder(
@@ -4627,13 +4563,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                               .map((type) => type.trim().toUpperCase())
                               .toList();
 
-                          //  final assignedCrewId = polyline
-                          //                                               .assignedCrewId
-                          //                                               .toString()
-                          //                                               .trim();
-                          // print('assignedCrewId:: $assignedCrewId');
-                          // print('loginId:: $loginId');
-
                           final polylineMaintStatuses = polyline.maintStatus
                               .split(',')
                               .map((status) => status.trim().toUpperCase())
@@ -4649,20 +4578,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                   selectedIndex < polylineMaintStatuses.length
                               ? polylineMaintStatuses[selectedIndex]
                               : '';
-
-                          // The selected type must belong to this user and have an
-                          // eligible status.
-                          // final shouldShowRow =
-                          //     selectedJobStatus.trim().toUpperCase() ==
-                          //         'ASSIGNED' &&
-                          //     userMaintTypes.contains(
-                          //       selectedMaintType.trim().toUpperCase(),
-                          //     ) &&
-                          //     {
-                          //       'REWORK',
-                          //       'PENDING',
-                          //       'FAILED',
-                          //     }.contains(selectedStatus);
 
                           //////////new added contion on the basis of assignCrewId
                           print('elementName:: ${polyline.elementName}');
@@ -4682,37 +4597,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                               .toList()
                               .indexOf(selectedMaintType.trim().toUpperCase());
 
-                          // // Compare the crew ID at that same index with the logged-in user.
-                          // final isAssignedCrew =
-                          //     selectedMaintTypeIndex >= 0 &&
-                          //     selectedMaintTypeIndex < assignedCrewIds.length &&
-                          //     assignedCrewIds[selectedMaintTypeIndex] ==
-                          //         currentLoginId;
-
-                          // print('assignedCrewIds: $assignedCrewIds');
-                          // print('currentLoginId: $currentLoginId');
-                          // print('selectedMaintType: $selectedMaintType');
-                          // print(
-                          //   'selectedMaintTypeIndex: $selectedMaintTypeIndex',
-                          // );
-                          // print(
-                          //   'crew ID at selected index: '
-                          //   '${selectedMaintTypeIndex >= 0 && selectedMaintTypeIndex < assignedCrewIds.length ? assignedCrewIds[selectedMaintTypeIndex] : 'Not found'}',
-                          // );
-                          // print('isAssignedCrew: $isAssignedCrew');
-
-                          // final shouldShowRow =
-                          //     selectedJobStatus.trim().toUpperCase() ==
-                          //         'ASSIGNED' &&
-                          //     userMaintTypes.contains(
-                          //       selectedMaintType.trim().toUpperCase(),
-                          //     ) &&
-                          //     ({'PENDING', 'FAILED'}.contains(selectedStatus) ||
-                          //         (selectedStatus == 'REWORK' &&
-                          //             isAssignedCrew));
-
-                          // print('selectedStatus: $selectedStatus');
-                          // print('shouldShowRow: $shouldShowRow');
                           final sharedCrewIds = polyline.sharedCrewIds
                               .toString()
                               .split(',')
@@ -4732,7 +4616,8 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
                           final canMarkComplete = selectedStatus == 'PENDING'
                               ? isSharedCrew
-                              : selectedStatus == 'REWORK'
+                              : (selectedStatus == 'REWORK' ||
+                                    selectedStatus == 'FAILED')
                               ? isAssignedCrew
                               : false;
 
@@ -4802,11 +4687,15 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                                   .toUpperCase()
                                             : '';
 
-                                        if (type !=
-                                                selectedMaintType
-                                                    .trim()
-                                                    .toUpperCase() ||
-                                            !userMaintTypes.contains(type)) {
+                                        // if (type !=
+                                        //         selectedMaintType
+                                        //             .trim()
+                                        //             .toUpperCase() ||
+                                        //     !userMaintTypes.contains(type)) {
+                                        //   continue;
+                                        // }
+                                          ///////all the pending maintTypes-------bug fix 11-30-2026
+                                        if (!userMaintTypes.contains(type)) {
                                           continue;
                                         }
 
@@ -4830,7 +4719,8 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                             ? sharedCrewIds.contains(
                                                 currentLoginId,
                                               )
-                                            : status == 'REWORK'
+                                            : (status == 'REWORK' ||
+                                                  status == 'FAILED')
                                             ? assignedCrew == currentLoginId
                                             : false;
 
@@ -4944,86 +4834,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                       spacing: 8,
                                       runSpacing: 8,
                                       children:
-                                          // (workTypeColors.entries.where(
-                                          //       (entry) =>
-                                          //           selectedWorkTypesUpdate
-                                          //               .contains(entry.key),
-                                          //     ) // Show only selected colors
-                                          //     )
-                                          //                                               .map((entry) {
-                                          //                                                 final isSelected =
-                                          //                                                     selectedMaintType ==
-                                          //                                                     entry.key;
-                                          //                                                 return InkWell(
-                                          //                                                   onTap: () {
-                                          //                                                     setDialogState(() {
-                                          //                                                       selectedMaintType =
-                                          //                                                           entry.key;
-                                          //                                                       final maintTypes =
-                                          //                                                           overHeadPolylines[index]
-                                          //                                                               .maintType
-                                          //                                                               .split(',');
-                                          //                                                       final maintStatuses =
-                                          //                                                           overHeadPolylines[index]
-                                          //                                                               .maintStatus
-                                          //                                                               .split(',');
-                                          //                                                       final selectedIndex =
-                                          //                                                           maintTypes.indexWhere(
-                                          //                                                             (e) =>
-                                          //                                                                 e
-                                          //                                                                     .trim()
-                                          //                                                                     .toUpperCase() ==
-                                          //                                                                 entry.key
-                                          //                                                                     .toUpperCase(),
-                                          //                                                           );
-                                          //                                                       if (selectedIndex != -1 &&
-                                          //                                                           selectedIndex <
-                                          //                                                               maintStatuses
-                                          //                                                                   .length) {
-                                          //                                                         selectedMaintStatus =
-                                          //                                                             maintStatuses[selectedIndex]
-                                          //                                                                 .trim();
-                                          //                                                         // // If the selected value is empty, use "Pending"
-                                          //                                                         // if (selectedMaintStatus
-                                          //                                                         //     .isEmpty) {
-                                          //                                                         //   selectedMaintStatus =
-                                          //                                                         //       "Pending";
-                                          //                                                         // }
-                                          //                                                       } else {
-                                          //                                                         selectedMaintStatus =
-                                          //                                                             "";
-                                          //                                                       }
-                                          //                                                     });
-                                          //                                                   },
-                                          //                                                   child: Container(
-                                          //                                                     width: 28,
-                                          //                                                     height: 28,
-                                          //                                                     decoration: BoxDecoration(
-                                          //                                                       color: entry.value,
-                                          //                                                       border: Border.all(
-                                          //                                                         color: isSelected
-                                          //                                                             ? Colors.black
-                                          //                                                             : Colors.grey,
-                                          //                                                         width: isSelected
-                                          //                                                             ? 3
-                                          //                                                             : 1,
-                                          //                                                       ),
-                                          //                                                       borderRadius:
-                                          //                                                           BorderRadius.circular(
-                                          //                                                             4,
-                                          //                                                           ),
-                                          //                                                     ),
-                                          //                                                     child: isSelected
-                                          //                                                         ? const Icon(
-                                          //                                                             Icons.check,
-                                          //                                                             color: Colors.white,
-                                          //                                                             size: 18,
-                                          //                                                           )
-                                          //                                                         : null,
-                                          //                                                   ),
-                                          //                                                 );
-                                          //                                               })
-                                          //                                               .toList(),
                                           ////////checkbox according to crew maintType initially
                                           workTypeColors.entries
                                               .where((entry) {
@@ -6561,9 +6371,24 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
         })
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
-
+    ///////it gives only the particular span maintypes----issue
+    // final spanItems =
+    //     allowedTypes
+    //         .map((type) => <String, dynamic>{'maintTypes': type})
+    //         .toList()
+    //       ..sort(
+    //         (a, b) => (a['maintTypes'] as String).compareTo(
+    //           b['maintTypes'] as String,
+    //         ),
+    //       );
+    ///////all the pending maintTypes-------bug fix 11-26-2026
     final spanItems =
-        allowedTypes
+        lines
+            .map((e) => e['maintTypes'].toString().trim().toUpperCase())
+            .where(
+              (type) => type.isNotEmpty && workLayerVisibility[type] == true,
+            )
+            .toSet()
             .map((type) => <String, dynamic>{'maintTypes': type})
             .toList()
           ..sort(
@@ -6572,6 +6397,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
             ),
           );
 
+    print("span items debug $spanItems");
     List<String> tempSelectedTypes = [];
     showDialog(
       context: context,
@@ -6956,6 +6782,10 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
           lines.clear();
           Navigator.pop(context);
+          setState(() {
+            _isMarkAsCompletedSubmit = true;
+          });
+
           await loadApiData();
         }
       } catch (e) {
@@ -6968,6 +6798,9 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
         lines.clear();
         Navigator.pop(context);
+        setState(() {
+          _isMarkAsCompletedSubmit = true;
+        });
         await loadApiData();
       }
     } else {
@@ -6980,6 +6813,9 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
       lines.clear();
       Navigator.pop(context);
+      setState(() {
+        _isMarkAsCompletedSubmit = true;
+      });
       await loadApiData();
     }
   }

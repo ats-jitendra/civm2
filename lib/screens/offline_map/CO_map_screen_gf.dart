@@ -209,6 +209,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
   bool _isApproveLoading = false;
   bool _isCancelLoading = false;
   ImageViewViewModel imageViewModel = ImageViewViewModel();
+  bool isMarkAsRead = false;
   @override
   void initState() {
     // TODO: implement initState
@@ -223,7 +224,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     _initializeMap();
     WakelockPlus.enable();
     getUserType();
-    ensureCameraInitialized();
+     ensureCameraInitialized();
     _startListeningToCompass();
 
     /////
@@ -258,7 +259,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     disposeCamera();
   }
 
-////offline response time code changes
+  ////offline response time code changes
   bool isCheckingInternet = false;
   int responseTime = 0;
   Future<bool>? _internetCheckFuture;
@@ -365,7 +366,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
   Future<void> _initializeMap() async {
     await _getCurrentLocation();
     _listenToLocationUpdates();
- ////offline response time code cahnges
+    ////offline response time code cahnges
     final online = await _hasFastInternet();
 
     if (!mounted) return;
@@ -472,7 +473,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     return Scaffold(
       appBar: AppBar(
         iconTheme: const IconThemeData(color: Colors.white),
-        title:  Text(
+        title: Text(
           "Change Order System Map",
           //"Live IVM System Map",
           style: TextStyle(color: Colors.white),
@@ -792,8 +793,9 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
                                             strokeWidth: 16,
                                             color:
                                                 polyline.maintStatus
-                                                        .toLowerCase() ==
-                                                    "completed"
+                                                            .toLowerCase() ==
+                                                        "completed" ||
+                                                    isMarkAsRead
                                                 ? const Color.fromRGBO(
                                                     158,
                                                     158,
@@ -982,16 +984,26 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
                         ),
                       ),
                       ////////////////
-                      if (showPopup && popupOffset != null)
+                      if (showPopup &&
+                          popupOffset != null &&
+                          selectedPolylineIndex != null)
                         Positioned(
                           left: popupOffset!.dx - 130,
                           top: popupOffset!.dy - 140,
                           child:
-                              (overHeadPolylines[selectedPolylineIndex!].jobNo
-                                  .trim()
-                                  .isEmpty)
-                              ? _buildPolylinePopup(selectedPolylineIndex!)
-                              : const SizedBox.shrink(), // Don't show inline popup
+                              RegExp(r'\d').hasMatch(
+                                overHeadPolylines[selectedPolylineIndex!].jobNo
+                                    .trim(),
+                              )
+                              ? _buildPolylineMarkAsReadPopup(
+                                  selectedPolylineIndex!,
+                                )
+                              : _buildPolylinePopup(selectedPolylineIndex!),
+                          // (overHeadPolylines[selectedPolylineIndex!].jobNo
+                          //     .trim()
+                          //     .isEmpty)
+                          // ? _buildPolylinePopup(selectedPolylineIndex!)
+                          // : const SizedBox.shrink(), // Don't show inline popup
                         ),
                       Positioned(
                         top: 10,
@@ -1643,7 +1655,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     selectedMapObjects.clear();
     print("selectedMapObjects ${jsonEncode(selectedMapObjects)}");
     showLoader(context);
-   if (isOnline) {
+    if (isOnline) {
       // Internet available
       await DatabaseHelper.instance.fetchAndSaveDropdownData(
         selectedYear.toString(),
@@ -1788,7 +1800,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
           height: 28,
           child: GestureDetector(
             onTap: () {
-              _showDetailsPopupUpdate(i);
+              // _showDetailsPopupUpdate(i);
             },
             child: Image.asset("assets/note_icon_n.png"),
             //const Icon(Icons.chat, color: Colors.white, size: 30),
@@ -1823,7 +1835,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
           alignment: Alignment.topCenter,
           child: GestureDetector(
             onTap: () {
-              _showDetailsPopupUpdate(i);
+              // _showDetailsPopupUpdate(i);
             },
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -2928,11 +2940,24 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
         }
       } else {
         setState(() {
-          showPopup = false;
+          selectedPolylineIndex = index;
+          selectedPopupLatLng = tapLatLng;
+          popupOffset = tapPoint;
+          showPopup = true;
         });
 
-        _showDetailsPopupUpdate(index);
+        print("Job No span tapped: ${polyline.jobNo}");
+        print("Selected index: $selectedPolylineIndex");
       }
+
+      ///bug fix 11-27-2026
+      // } else {
+      //   setState(() {
+      //     showPopup = true;
+      //   });
+
+      //  // _showDetailsPopupUpdate(index);
+      // }
 
       _updatePopupPosition();
 
@@ -3293,7 +3318,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     chatController.clear();
     final screenHeight = MediaQuery.of(context).size.height;
     final maxChatHeight = screenHeight * 0.30;
-  if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       // fix: Removed await to reduce the modal opening time.
       DatabaseHelper.instance.fetchAndSaveMessages(
         overHeadPolylines[index].coordinateIds.toString(),
@@ -3403,6 +3428,146 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
                             ),
                           ],
                         ),
+                        if (selectedJobStatus == "ASSIGNED"||selectedJobStatus== "PENDING ZIELIES ASSIGNMENT")
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            children: [
+                              Checkbox(
+                                value: isMarkAsRead,
+                                activeColor: Colors.green,
+                                onChanged: (value) {
+                                  setDialogState(() {
+                                    isMarkAsRead = value ?? false;
+
+                                    final polyline = overHeadPolylines[index];
+
+                                    if (isMarkAsRead) {
+                                      final maintTypes = polyline.maintType
+                                          .split(',')
+                                          .map((e) => e.trim())
+                                          .toList();
+
+                                      final maintStatuses = polyline.maintStatus
+                                          .split(',')
+                                          .map((e) => e.trim())
+                                          .toList();
+
+                                      final coordinateIds = polyline
+                                          .coordinateIds
+                                          .split(',')
+                                          .map((e) => e.trim())
+                                          .toList();
+
+                                      for (
+                                        int i = 0;
+                                        i < maintTypes.length;
+                                        i++
+                                      ) {
+                                        final maintType = maintTypes[i];
+
+                                        final maintStatus =
+                                            i < maintStatuses.length
+                                            ? maintStatuses[i]
+                                            : "";
+
+                                        // Skip completed maintenance types
+                                        if (maintStatus.toLowerCase() ==
+                                            "completed") {
+                                          continue;
+                                        }
+
+                                        final parentFeatureId =
+                                            i < coordinateIds.length
+                                            ? coordinateIds[i]
+                                            : "";
+                                      }
+                                    } else {}
+                                  });
+                                },
+                              ),
+                              //  const SizedBox(width: 4),
+                              const Text(
+                                "Mark as Completed",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Opacity(
+                                opacity: isMarkAsRead ? 1.0 : 0.4,
+                                child: InkWell(
+                                  onTap: isMarkAsRead
+                                      ? () async {
+                                          print(
+                                            '1---${overHeadPolylines[index].coordinateIds},2--${id},3--${widget.jobNo}',
+                                          );
+                                          showConfirmDialogWithMain(
+                                            message: RichText(
+                                              text: const TextSpan(
+                                                style: TextStyle(
+                                                  color: Colors.black,
+                                                  fontSize: 14,
+                                                ),
+                                                children: [
+                                                  TextSpan(text: 'Submit '),
+                                                  TextSpan(
+                                                    text: '1',
+                                                    style: TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                  TextSpan(
+                                                    text:
+                                                        ' line(s) as Exception Maintenance?',
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            context: context,
+                                            yesButtonColor: Colors.orange,
+                                            icon: Icons.warning_amber_rounded,
+                                            onTapYes: () async {
+                                              await completeChangeOrderJob(
+                                                coordId:
+                                                    overHeadPolylines[index]
+                                                        .coordinateIds,
+                                                userId: id,
+                                                tokenNo: widget.jobNo,
+                                              );
+
+                                              if (context.mounted) {
+                                                Navigator.pop(context);
+                                              }
+                                            },
+                                          );
+                                        }
+                                      : null,
+
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    height: 30,
+                                    width: 64,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: Colors.green,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text(
+                                      "Submit",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
@@ -3534,7 +3699,41 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
                             );
                           },
                         ),
-
+             if (overHeadPolylines[index].maintStatus
+                                .trim()
+                                .toLowerCase() ==
+                            "completed")
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(top: 10),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.green.shade300),
+                            ),
+                            child: Row(
+                              children: const [
+                                Icon(
+                                  Icons.check_circle,
+                                  color: Colors.green,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    "This segment is already completed.",
+                                    style: TextStyle(
+                                      color: Colors.green,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 8),
                         if (selectedJobStatus.toString() ==
                                 "PENDING ZIELIES APPROVAL" ||
                             selectedJobStatus.toString() == "PENDING APPROVAL")
@@ -4321,7 +4520,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
 
   Future<void> submitMapData(List<Map<String, dynamic>> mapData) async {
     print("APIcalled");
- if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final response = await http.post(
           Uri.parse("${AppUrl.baseUrl}login_user/createMap"),
@@ -4423,8 +4622,6 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     Map<String, dynamic> mapData,
     VoidCallback refreshDialog,
   ) async {
-   
-
     // if (connectivity.contains(ConnectivityResult.none)) {
     //   ScaffoldMessenger.of(
     //     context,
@@ -4442,7 +4639,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
       ),
       "status": 0,
     };
-     if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final response = await http.post(
           Uri.parse(
@@ -4528,8 +4725,6 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     Map<String, dynamic> mapData,
     VoidCallback refreshDialog,
   ) async {
-   
-
     final Map<String, dynamic> saveData = {
       "mapLocation": mapData["mapLocation"]?.toString() ?? "",
       "comment": mapData["description"]?.toString() ?? "",
@@ -4538,7 +4733,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
       "status": 0,
     };
 
-     if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         final response = await http.post(
           Uri.parse("${AppUrl.baseUrl}login_user/addComment"),
@@ -4562,7 +4757,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
 
           // Save successfully submitted comment
           await db.insert("commentHistoryTable", {
-          //  "id": responseData["id"] ?? 0,
+            //  "id": responseData["id"] ?? 0,
             "comment": mapData["description"]?.toString() ?? "",
             "userName": userName,
             "userId": mapData["userId"]?.toString() ?? "",
@@ -5569,8 +5764,6 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     required String year,
     required String chatMsg,
   }) async {
-   
-
     final body = {
       "oid": oid,
       "userId": userId,
@@ -5584,7 +5777,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
       "chatMsg": chatMsg,
     };
 
-     if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       try {
         print("========== Create Change Order Request ==========");
         print(jsonEncode(body));
@@ -5871,7 +6064,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     double longitude,
     String mapLocation,
   ) async {
-  if (await _hasFastInternet()) {
+    if (await _hasFastInternet()) {
       await DatabaseHelper.instance.fetchAndSaveCommentHistory(mapLocation);
     }
     commentsData = await DatabaseHelper.instance.getCommentHistory(mapLocation);
@@ -7450,7 +7643,7 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
     String id = data.user!.id.toString();
     final String url =
         '${AppUrl.baseUrl}changeOrderLcpCreateOrder/approveOrCancelByToken?tokenNo=$tokenNo&status=$status&id=$id&notes=${_notes.text}&reWork=$reWork';
-    print('url: $url');
+    print('url:111 $url');
     try {
       final response = await http.post(
         Uri.parse(url),
@@ -7731,6 +7924,292 @@ class _COMapScreenGfState extends State<COMapScreenGf> {
         .toList();
 
     return NetworkImageGallery(imageLocations: imageLocations);
+  }
+
+  Widget _buildPolylineMarkAsReadPopup(int index) {
+    print('open popup');
+    print('jobNo------- ${overHeadPolylines[selectedPolylineIndex!].jobNo}');
+    final polyline = overHeadPolylines[selectedPolylineIndex!];
+    // // Check whether this particular span was marked as completed
+    // isMarkAsRead = lines.any((e) => e["mapId"] == polyline.oid.toString());
+    // If Mark As Read is already checked globally,
+    // automatically add this span's maintTypes.
+    if (isMarkAsRead) {
+      final maintTypes = polyline.maintType
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      final maintStatuses = polyline.maintStatus
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      final coordinateIds = polyline.coordinateIds
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
+      for (int i = 0; i < maintTypes.length; i++) {
+        final maintType = maintTypes[i];
+
+        final maintStatus = i < maintStatuses.length ? maintStatuses[i] : "";
+
+        // Skip completed maintenance types
+        if (maintStatus.toLowerCase() == "completed") {
+          continue;
+        }
+
+        final parentFeatureId = i < coordinateIds.length
+            ? coordinateIds[i]
+            : "";
+      }
+    }
+    final allStatusesCompleted = overHeadPolylines[selectedPolylineIndex!]
+        .maintStatus
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .every((e) => e == "completed");
+
+    return Material(
+      color: Colors.transparent,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 280,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: const [
+                BoxShadow(blurRadius: 8, color: Colors.black26),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 17,
+                          ),
+                        ),
+                      ),
+
+                      // Delete Icon
+                      // InkWell(
+                      //   onTap: () {
+                      //     deleteSelectedPolyline();
+                      //   },
+                      //   borderRadius: BorderRadius.circular(20),
+                      //   child: const Padding(
+                      //     padding: EdgeInsets.all(4),
+                      //     child: Icon(
+                      //       Icons.delete,
+                      //       color: Colors.red,
+                      //       size: 22,
+                      //     ),
+                      //   ),
+                      // ),
+                      const SizedBox(
+                        width: 4,
+                      ), // <-- Change this value to adjust spacing
+                      // Details Icon
+                      InkWell(
+                        onTap: () {
+                          // Hide the small popup
+                          setState(() {
+                            showPopup = false;
+                          });
+
+                          // Open the update dialog
+                          _showDetailsPopupUpdate(selectedPolylineIndex!);
+                        },
+                        borderRadius: BorderRadius.circular(20),
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.fullscreen,
+                            color: Colors.blue,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4), // <-- Change this value
+                      // Close Icon
+                      InkWell(
+                        onTap: () {
+                          setState(() {
+                            showPopup = false;
+                          });
+                        },
+                        borderRadius: BorderRadius.circular(20),
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.cancel_presentation_sharp,
+                            color: Colors.red,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (selectedJobStatus != "ASSIGNED"&&selectedJobStatus != "PENDING ZIELIES ASSIGNMENT")
+                    Text(
+                      "Danger Tree Removal",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  // if (!allStatusesCompleted)
+                  if (selectedJobStatus == "ASSIGNED"||selectedJobStatus== "PENDING ZIELIES ASSIGNMENT")
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: isMarkAsRead,
+                          activeColor: Colors.green,
+                          onChanged: (value) {
+                            final polyline =
+                                overHeadPolylines[selectedPolylineIndex!];
+
+                            setState(() {
+                              isMarkAsRead = value ?? false;
+
+                              if (isMarkAsRead) {
+                                isMarkAsRead = true;
+                                final maintTypes = polyline.maintType
+                                    .split(',')
+                                    .map((e) => e.trim())
+                                    .toList();
+
+                                final maintStatuses = polyline.maintStatus
+                                    .split(',')
+                                    .map((e) => e.trim())
+                                    .toList();
+
+                                final coordinateIds = polyline.coordinateIds
+                                    .split(',')
+                                    .map((e) => e.trim())
+                                    .toList();
+
+                                for (int i = 0; i < maintTypes.length; i++) {
+                                  final maintType = maintTypes[i];
+
+                                  final maintStatus = i < maintStatuses.length
+                                      ? maintStatuses[i]
+                                      : "";
+
+                                  // Skip completed maintenance types
+                                  if (maintStatus.toLowerCase() ==
+                                      "completed") {
+                                    continue;
+                                  }
+
+                                  final parentFeatureId =
+                                      i < coordinateIds.length
+                                      ? coordinateIds[i]
+                                      : "";
+                                }
+                              } else {
+                                isMarkAsRead = false;
+                              }
+                            });
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        const Text(
+                          "Mark as Completed",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: 20,
+            height: 20,
+            transform: Matrix4.rotationZ(0.785398),
+            decoration: const BoxDecoration(color: Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> completeChangeOrderJob({
+    required String coordId,
+    required String userId,
+    required String tokenNo,
+  }) async {
+    try {
+      final url =
+          Uri.parse(
+            '${AppUrl.baseUrl}login_user/completeChangeOrderJob',
+          ).replace(
+            queryParameters: {
+              'coordId': coordId,
+              'userId': userId,
+              'token_no': tokenNo,
+            },
+          );
+
+      print("Complete Change Order Job API URL: $url");
+
+      final response = await http.post(
+        url,
+        headers: {
+          "Authorization": "Bearer $token",
+          "Content-Type": "application/json",
+        },
+      );
+
+      print("Complete Change Order Job Status: ${response.statusCode}");
+      print("Complete Change Order Job Response: ${response.body}");
+
+      final responseData = jsonDecode(response.body);
+
+      if (response.statusCode == 200 &&
+          responseData["message"] == "Status updated successfully") {
+        print("Change Order Job completed successfully");
+        print("Token No: ${responseData["token_no"]}");
+        print("Status: ${responseData["status"]}");
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Marked 1 Exception/Change order line(s) successfully",
+            ),
+          ),
+        );
+
+        if (!mounted) return;
+
+        Navigator.pop(context);
+
+        await loadApiData();
+      } else {
+        print("Failed to complete Change Order Job");
+        print("Message: ${responseData["message"] ?? response.body}");
+      }
+    } catch (e) {
+      print("Error completing Change Order Job: $e");
+    } finally {
+      if (mounted) {
+        setState(() {});
+      }
+    }
   }
 
   //////////
