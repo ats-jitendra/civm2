@@ -275,7 +275,7 @@ class _MapScreenGFState extends State<MapScreenGF> {
     _initializeMap();
     WakelockPlus.enable();
     /////
-    cameraInit();
+     cameraInit();
     getUserType();
     _startListeningToCompass();
   }
@@ -1306,6 +1306,47 @@ class _MapScreenGFState extends State<MapScreenGF> {
                               : _buildPolylinePopup(),
                           // : const SizedBox.shrink(), // Don't show inline popup
                         ),
+                      if (showSendLcpButton) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          margin: EdgeInsets.only(left: 8),
+                          width: 180,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              sendForLcpInspection(jobNo: widget.jobNo);
+                            },
+                            icon: const Icon(
+                              Icons.send,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                            label: const Text(
+                              "Send for LCP Inspection",
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color.fromARGB(
+                                255,
+                                7,
+                                59,
+                                120,
+                              ),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 10,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       Positioned(
                         top: 10,
                         right: 5,
@@ -8814,6 +8855,7 @@ class _MapScreenGFState extends State<MapScreenGF> {
       print(response.body);
     }
   }
+
   // List<LatLng> parseWKTLineString(String wkt) {
   //   if (wkt.isEmpty) return [];
 
@@ -11618,6 +11660,53 @@ class _MapScreenGFState extends State<MapScreenGF> {
   }
 
   //////////
+  bool get showSendLcpButton {
+   if (!isOnline) return false;
+    print("showSendLcpButton--- $selectedJobStatus");
+    if (selectedJobStatus.trim().toUpperCase() == 'PENDING LCP INSPECTION') {
+      return false;
+    }
+
+    final jobObjects = overHeadPolylines
+        .where((item) => item.jobNo.trim().isNotEmpty)
+        .toList();
+
+    if (jobObjects.isEmpty) return false;
+
+    return jobObjects.every((item) {
+      final statuses = item.maintStatus
+          .split(',')
+          .map((e) => e.trim().toUpperCase())
+          .toList();
+
+      return statuses.isNotEmpty &&
+          statuses.every((status) => status == 'FINAL COMPLETED');
+    });
+  }
+
+  Future<void> sendForLcpInspection({required String jobNo}) async {
+    final uri = Uri.parse("${AppUrl.baseUrl}/login_user/updateMaintJobStatus")
+        .replace(
+          queryParameters: {"status": "PENDING LCP INSPECTION", "jobNo": jobNo},
+        );
+
+    final response = await http.put(
+      uri,
+      headers: {"Authorization": "Bearer $token"},
+    );
+
+    if (response.statusCode == 200) {
+      CustomToastSnackBarProgressDialog.flushBarSuccessMessage(
+        'Sent for LCP inspection successfully',
+        context,
+      );
+      loadApiData();
+      print("Sent for LCP inspection successfully");
+    } else {
+      print("Failed to send for LCP inspection");
+      print(response.body);
+    }
+  }
 }
 
 class Substation {

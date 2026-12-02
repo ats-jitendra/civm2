@@ -3511,11 +3511,17 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
         final maintStatus = i < maintStatuses.length ? maintStatuses[i] : "";
 
+        // // Skip completed maintenance types
+        // if (maintStatus.toLowerCase() == "completed") {
+        //   continue;
+        // }
         // Skip completed maintenance types
-        if (maintStatus.toLowerCase() == "completed") {
+        if (maintStatus.trim().toUpperCase() == "COMPLETED" ||
+            maintStatus.trim().toUpperCase() == "REWORK COMPLETED" ||
+            maintStatus.trim().toUpperCase() == "FINAL COMPLETED" ||
+            maintStatus.trim().toUpperCase() == "NOT REQUIRED") {
           continue;
         }
-
         final parentFeatureId = i < coordinateIds.length
             ? coordinateIds[i]
             : "";
@@ -3635,12 +3641,12 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  if (selectedJobStatus != "ASSIGNED")
-                    Text(
-                      "Select Vegetation",
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
 
+                  // if (selectedJobStatus != "ASSIGNED")
+                  //   Text(
+                  //     "Select Vegetation",
+                  //     style: TextStyle(fontWeight: FontWeight.bold),
+                  //   ),
                   Builder(
                     builder: (context) {
                       final userMaintTypes = maintType
@@ -4380,11 +4386,17 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
         final maintStatus = i < maintStatuses.length ? maintStatuses[i] : "";
 
+        // // Skip completed maintenance types
+        // if (maintStatus.toLowerCase() == "completed") {
+        //   continue;
+        // }
         // Skip completed maintenance types
-        if (maintStatus.toLowerCase() == "completed") {
+        if (maintStatus.trim().toUpperCase() == "COMPLETED" ||
+            maintStatus.trim().toUpperCase() == "REWORK COMPLETED" ||
+            maintStatus.trim().toUpperCase() == "FINAL COMPLETED" ||
+            maintStatus.trim().toUpperCase() == "NOT REQUIRED") {
           continue;
         }
-
         final parentFeatureId = i < coordinateIds.length
             ? coordinateIds[i]
             : "";
@@ -4694,7 +4706,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                         //     !userMaintTypes.contains(type)) {
                                         //   continue;
                                         // }
-                                          ///////all the pending maintTypes-------bug fix 11-30-2026
+                                        ///////all the pending maintTypes-------bug fix 11-30-2026
                                         if (!userMaintTypes.contains(type)) {
                                           continue;
                                         }
@@ -4781,6 +4793,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                 onTap: isMarkAsRead
                                     ? () async {
                                         _showSubmitProgressDialog(index);
+                                        print("submit lines $lines");
                                       }
                                     : null,
                                 borderRadius: BorderRadius.circular(8),
@@ -6338,11 +6351,6 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
   void _showSubmitProgressDialog(int index) {
     final polyline = overHeadPolylines[index];
-    final userMaintTypes = maintType
-        .split(',')
-        .map((type) => type.trim().toUpperCase())
-        .where((type) => type.isNotEmpty)
-        .toSet();
 
     final Set<String> allowedTypes = {};
 
@@ -6350,19 +6358,18 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
 
     final statuses = polyline.maintStatus
         .split(',')
-        .map((e) => e.trim())
+        .map((e) => e.trim().toUpperCase())
         .toList();
 
     for (int i = 0; i < types.length; i++) {
-      final type = types[i].toUpperCase();
-      final status = i < statuses.length ? statuses[i].toUpperCase() : '';
+      final type = types[i].trim().toUpperCase();
+      final status = i < statuses.length ? statuses[i] : '';
 
-      if (userMaintTypes.contains(type) &&
-          type != 'NO SPRAY' &&
-          status != 'COMPLETED') {
+      if (status.toUpperCase() == 'PENDING' && type.isNotEmpty) {
         allowedTypes.add(type);
       }
     }
+    print("allowedTypes debug $allowedTypes");
 
     availableLines = lines
         .where((e) {
@@ -6371,6 +6378,11 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
         })
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
+    // availableLines = lines
+    // .map((e) => Map<String, dynamic>.from(e))
+    // .toList();
+    print("availableLines debug $availableLines");
+    print("Lines debug $lines");
     ///////it gives only the particular span maintypes----issue
     // final spanItems =
     //     allowedTypes
@@ -6381,6 +6393,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
     //           b['maintTypes'] as String,
     //         ),
     //       );
+    // print("span items debug $spanItems");
     ///////all the pending maintTypes-------bug fix 11-26-2026
     final spanItems =
         lines
@@ -6398,7 +6411,9 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
           );
 
     print("span items debug $spanItems");
+
     List<String> tempSelectedTypes = [];
+   
     showDialog(
       context: context,
       builder: (dialogContext) {

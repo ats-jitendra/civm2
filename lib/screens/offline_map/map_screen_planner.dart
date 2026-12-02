@@ -281,7 +281,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
     WakelockPlus.enable();
     getUserType();
     /////
-     cameraInit();
+   cameraInit();
     _startListeningToCompass();
   }
 
@@ -4018,6 +4018,7 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
       context: context,
       barrierDismissible: true,
       builder: (context) {
+        String? workTypeError;
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return Dialog(
@@ -4146,7 +4147,9 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                       } else {
                                         selectedWorkTypes.add(entry.key);
                                       }
-
+                                      if (selectedWorkTypes.isNotEmpty) {
+                                        workTypeError = null;
+                                      }
                                       await saveWorkTypes(selectedWorkTypes);
                                       ////////////
                                       final polyline =
@@ -4227,6 +4230,19 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                           }).toList(),
                         ),
                       ),
+                      if (workTypeError != null) ...[
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            workTypeError!,
+                            style: const TextStyle(
+                              color: Colors.red,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 15),
                       TextFormField(
                         controller: commentsController,
@@ -4262,7 +4278,15 @@ class _MapScreenPlannerState extends State<MapScreenPlanner> {
                                 onTap: isSaveLoading
                                     ? null
                                     : () async {
+                                        if (selectedWorkTypes.isEmpty) {
+                                          setDialogState(() {
+                                            workTypeError =
+                                                "Please select at least one work type.";
+                                          });
+                                          return;
+                                        }
                                         setDialogState(() {
+                                          workTypeError = null;
                                           isSaveLoading = true;
                                           buttonText = "create";
                                         });
