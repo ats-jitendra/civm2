@@ -261,7 +261,11 @@ class _MapScreenGFState extends State<MapScreenGF> {
   //////layer changes 11-25-2026
   bool _isMarkAsCompletedSubmit = false;
   /////////////////////////////
-
+  Map<String, String> spanStatusSelection = {};
+  String? lastSpanStatusSelection;
+  String? selectedStatusCheck;
+  bool _isReworkCompleteSubmit = false;
+  bool spanDelete = false;
   @override
   void initState() {
     // TODO: implement initState
@@ -275,9 +279,10 @@ class _MapScreenGFState extends State<MapScreenGF> {
     _initializeMap();
     WakelockPlus.enable();
     /////
-     cameraInit();
+    cameraInit();
     getUserType();
     _startListeningToCompass();
+    print("spanStatusSelection $spanStatusSelection");
   }
 
   @override
@@ -584,6 +589,11 @@ class _MapScreenGFState extends State<MapScreenGF> {
               showConsumerLayer = true;
               showPoleLayer = true;
               showMaintLayer = true;
+              ///////////////
+              spanStatusSelection.clear();
+              lastSpanStatusSelection = null;
+              selectedStatusCheck = null;
+              //////////////////////
             },
           ),
         ],
@@ -954,12 +964,24 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                       return <Polyline>[];
                                     }
                                     ////Mark as Completed grey fix---
-                                    final isMarkAsCompletedForThisSpan = lines
-                                        .any(
-                                          (e) =>
-                                              e["mapId"] ==
-                                              polyline.oid.toString(),
-                                        );
+                                    // final isMarkAsCompletedForThisSpan = lines
+                                    //     .any(
+                                    //       (e) =>
+                                    //           e["mapId"] ==
+                                    //           polyline.oid.toString(),
+                                    //     );
+                                    final spanId = polyline.oid.toString();
+
+                                    final isMarkAsCompletedForThisSpan =
+                                        lines.any(
+                                          (e) => e["mapId"] == spanId,
+                                        ) ||
+                                        spanStatusSelection[spanId] ==
+                                            'COMPLETE' 
+                                            ||
+                                        spanStatusSelection[spanId] == 'REWORK';
+                                    const Color markedSpanColor =
+                                        Color.fromARGB(255, 124, 123, 123);
                                     final maintTypes = polyline.maintType
                                         .split(",")
                                         .map((e) => e.trim().toUpperCase())
@@ -1013,13 +1035,17 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                     // Show complete span in original color
                                     // =====================================================
                                     if (visibleIndexes.isEmpty) {
+                                      //////////////.....
                                       return [
                                         Polyline(
                                           points: polyline.points,
-                                          strokeWidth: 12,
+                                          strokeWidth:
+                                              isMarkAsCompletedForThisSpan
+                                              ? 20
+                                              : 12,
                                           ////Mark as Completed grey fix---
                                           color: isMarkAsCompletedForThisSpan
-                                              ? Colors.grey
+                                              ? markedSpanColor
                                               : polyline.originalColor,
                                         ),
                                       ];
@@ -1038,9 +1064,9 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                           : "";
 
                                       ////Mark as Completed grey fix---
-                                      final Color color =
-                                          isMarkAsCompletedForThisSpan
-                                          ? Colors.grey
+                                      final Color color = ////////....
+                                      isMarkAsCompletedForThisSpan
+                                          ? markedSpanColor
                                           : status == "completed" ||
                                                 status == "rework completed" ||
                                                 status == "final completed" ||
@@ -1055,7 +1081,10 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                       return [
                                         Polyline(
                                           points: polyline.points,
-                                          strokeWidth: 16,
+                                          strokeWidth:
+                                              isMarkAsCompletedForThisSpan
+                                              ? 20
+                                              : 16,
                                           color: color,
                                         ),
                                       ];
@@ -1074,9 +1103,9 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                           ? maintStatuses[i].toLowerCase()
                                           : "";
 
-                                      ////Mark as Completed grey fix---
+                                      ////Mark as Completed grey fix--- //////...
                                       if (isMarkAsCompletedForThisSpan) {
-                                        visibleColors.add(Colors.grey);
+                                        visibleColors.add(markedSpanColor);
                                       } else if (status == "completed" ||
                                           status == "rework completed" ||
                                           status == "final completed" ||
@@ -1133,6 +1162,31 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                 PolylineLayer(
                                   polylines: secondaryUnderGroundPolylines,
                                 ),
+                              //////////////new......
+                              // if (spanStatusSelection.isNotEmpty)
+                              //   PolylineLayer(
+                              //     polylines: overHeadPolylines
+                              //         .where(
+                              //           (polyline) =>
+                              //               spanStatusSelection.containsKey(
+                              //                 polyline.oid.toString(),
+                              //               ),
+                              //         )
+                              //         .map(
+                              //           (polyline) => Polyline(
+                              //             points: polyline.points,
+                              //             strokeWidth: 20,
+                              //             color: const Color.fromARGB(
+                              //               255,
+                              //               124,
+                              //               123,
+                              //               123,
+                              //             ),
+                              //           ),
+                              //         )
+                              //         .toList(),
+                              //   ),
+                              ///////////////
                               if ((showPrimaryOverHeadLayer ||
                                       showSecondaryOverHeadLayer) &&
                                   (workLayerVisibility["NO SPRAY"] ?? false))
@@ -3367,9 +3421,29 @@ class _MapScreenGFState extends State<MapScreenGF> {
           selectedPopupLatLng = tapLatLng;
           popupOffset = screenPoint;
           showPopup = true;
-        });
+          final maintStatuses = polyline.maintStatus
+              .split(',')
+              .map((e) => e.trim().toUpperCase())
+              .where((e) => e.isNotEmpty)
+              .toList();
 
-        //  _showDetailsPopupUpdate(index);
+          final bool allCompleted =
+              maintStatuses.isNotEmpty &&
+              maintStatuses.every(
+                (status) =>
+                    status == 'COMPLETED' ||
+                    status == 'FINAL COMPLETED' ||
+                    status == 'REWORK COMPLETED' ||
+                    status == 'PASSED',
+              );
+
+          if (allCompleted && lastSpanStatusSelection != null) {
+            spanStatusSelection.putIfAbsent(
+              polyline.oid.toString(),
+              () => lastSpanStatusSelection!,
+            );
+          }
+        });
       }
 
       _updatePopupPosition();
@@ -3634,8 +3708,8 @@ class _MapScreenGFState extends State<MapScreenGF> {
   }
 
   Widget _buildPolylineMarkAsReadPopup() {
-    print('open popup');
-    print('jobNo------- ${overHeadPolylines[selectedPolylineIndex!].jobNo}');
+    // print('open popup');
+    // print('jobNo------- ${overHeadPolylines[selectedPolylineIndex!].jobNo}');
     final polyline = overHeadPolylines[selectedPolylineIndex!];
 
     // If Mark As Read is already checked globally,
@@ -3690,7 +3764,7 @@ class _MapScreenGFState extends State<MapScreenGF> {
       }
     }
 
-    print("lines######small $lines");
+    //print("lines######small $lines");
     return Material(
       color: Colors.transparent,
       child: Column(
@@ -3805,6 +3879,10 @@ class _MapScreenGFState extends State<MapScreenGF> {
                           .map((e) => e.trim())
                           .toList();
 
+                      final hasCompletedStatus = maintStatuses.any(
+                        (status) => status == 'COMPLETED',
+                      );
+
                       final hasPendingStatus = maintStatuses.any(
                         (status) =>
                             status == 'PENDING' ||
@@ -3818,8 +3896,11 @@ class _MapScreenGFState extends State<MapScreenGF> {
                             'CLOSED',
                             'COMPLETED',
                           ].contains(jobStatus) &&
-                          hasPendingStatus;
-
+                          hasPendingStatus &&
+                          !hasCompletedStatus;
+                      if (hasCompletedStatus) {
+                        return const SizedBox.shrink();
+                      }
                       if (!shouldShowMarkAsCompleted) {
                         return const Padding(
                           padding: EdgeInsets.only(left: 8.0),
@@ -3899,7 +3980,262 @@ class _MapScreenGFState extends State<MapScreenGF> {
                         ],
                       );
                     },
+                  ), ///////////////////////////////new......complete rework submit section
+                  Builder(
+                    builder: (context) {
+                      final polyline =
+                          overHeadPolylines[selectedPolylineIndex!];
+
+                      final maintStatuses = polyline.maintStatus
+                          .split(',')
+                          .map((e) => e.trim().toUpperCase())
+                          .where((e) => e.isNotEmpty)
+                          .toList();
+
+                      final bool allCompleted =
+                          maintStatuses.isNotEmpty &&
+                          maintStatuses.any((status) => status == 'COMPLETED'|| status == 'REWORK COMPLETED');
+                      if (!allCompleted) {
+                        return const SizedBox.shrink();
+                      }
+
+                      final spanId = polyline.oid.toString();
+
+                      // final selectedStatusCheck = spanStatusSelection
+                      //     .putIfAbsent(
+                      //       spanId,
+                      //       () => lastSpanStatusSelection ?? '',
+                      //     );
+
+                      ///bug fix....
+                      final selectedStatusCheck =
+                          spanStatusSelection[spanId] ?? '';
+                      // print("spanStatusSelection111 $spanStatusSelection");
+                      return Row(
+                        children: [
+                          // Complete
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: lastSpanStatusSelection == 'REWORK'
+                                ? null
+                                : () {
+                                    setState(() {
+                                      if (spanStatusSelection[spanId] ==
+                                          'COMPLETE') {
+                                        spanStatusSelection.remove(spanId);
+
+                                        if (spanStatusSelection.isEmpty) {
+                                          lastSpanStatusSelection = null;
+                                        }
+
+                                        print('COMPLETE REMOVED: $spanId');
+                                      } else {
+                                        spanStatusSelection[spanId] =
+                                            'COMPLETE';
+
+                                        if (lastSpanStatusSelection == null) {
+                                          lastSpanStatusSelection = 'COMPLETE';
+                                        }
+
+                                        print('COMPLETE ADDED: $spanId');
+                                      }
+                                    });
+                                  },
+
+                            child: Container(
+                              width: 95,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: spanStatusSelection[spanId] == 'COMPLETE'
+                                    ? Colors.green.withValues(alpha: 0.12)
+                                    : Colors.grey.withValues(alpha: 0.08),
+                                border: Border.all(
+                                  color:
+                                      spanStatusSelection[spanId] == 'COMPLETE'
+                                      ? Colors.green
+                                      : Colors.grey.shade400,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    spanStatusSelection[spanId] == 'COMPLETE'
+                                        ? Icons.check_circle
+                                        : Icons.check_circle_outline,
+                                    color:
+                                        spanStatusSelection[spanId] ==
+                                            'COMPLETE'
+                                        ? Colors.green
+                                        : Colors.grey.shade600,
+                                    size: 17,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'Complete',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color:
+                                          spanStatusSelection[spanId] ==
+                                              'COMPLETE'
+                                          ? Colors.green.shade800
+                                          : Colors.grey.shade700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(width: 6),
+
+                          // Rework
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: lastSpanStatusSelection == 'COMPLETE'
+                                ? null
+                                : () {
+                                    print('REWORK BUTTON CLICKED');
+
+                                    setState(() {
+                                      if (spanStatusSelection[spanId] ==
+                                          'REWORK') {
+                                        spanStatusSelection.remove(spanId);
+
+                                        if (spanStatusSelection.isEmpty) {
+                                          lastSpanStatusSelection = null;
+                                        }
+
+                                        print('REWORK REMOVED: $spanId');
+                                      } else {
+                                        spanStatusSelection[spanId] = 'REWORK';
+
+                                        if (lastSpanStatusSelection == null) {
+                                          lastSpanStatusSelection = 'REWORK';
+                                        }
+
+                                        print('REWORK ADDED: $spanId');
+                                      }
+                                    });
+                                  },
+                            child: Container(
+                              width: 85,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: spanStatusSelection[spanId] == 'REWORK'
+                                    ? Colors.orange.withValues(alpha: 0.13)
+                                    : Colors.grey.withValues(alpha: 0.08),
+                                border: Border.all(
+                                  color: spanStatusSelection[spanId] == 'REWORK'
+                                      ? Colors.orange
+                                      : Colors.grey.shade400,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    spanStatusSelection[spanId] == 'REWORK'
+                                        ? Icons.refresh
+                                        : Icons.build_circle_outlined,
+                                    color:
+                                        spanStatusSelection[spanId] == 'REWORK'
+                                        ? Colors.deepOrange
+                                        : Colors.grey.shade600,
+                                    size: 17,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'Rework',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color:
+                                          spanStatusSelection[spanId] ==
+                                              'REWORK'
+                                          ? Colors.deepOrange
+                                          : Colors.grey.shade700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(width: 7),
+
+                          // Submit
+                          Expanded(
+                            child: Container(
+                              // width:60,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF218838),
+                                // selectedStatusCheck.isEmpty
+                                //     ? Colors.grey.shade400
+                                //     : const Color(0xFF218838),
+                                borderRadius: BorderRadius.circular(8),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Colors.black12,
+                                    blurRadius: 2,
+                                    offset: Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap:
+                                      // selectedStatusCheck.isEmpty
+                                      //     ? null
+                                      //     :
+                                      () {
+                                        if (selectedStatusCheck.isEmpty) {
+                                          showSelectionWarningDialog(context);
+                                          return;
+                                        }
+                                        setState(() {
+                                          showPopup = false;
+                                        });
+
+                                        showBatchReworkCompletedDialog();
+                                      },
+                                  child: const Center(
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'Submit',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
+                  ///////////////////////////////
                 ],
               ),
             ),
@@ -4457,55 +4793,6 @@ class _MapScreenGFState extends State<MapScreenGF> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            // Row(
-                            //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            //   children: [
-                            //     Checkbox(
-                            //       value: isMarkAsRead,
-                            //       activeColor: Colors.green,
-                            //       onChanged: (value) {
-                            //         setState(() {
-                            //           isMarkAsRead = value ?? false;
-                            //         });
-                            //       },
-                            //     ),
-                            //     //  const SizedBox(width: 4),
-                            //     const Text(
-                            //       "Mark As Read",
-                            //       style: TextStyle(
-                            //         fontSize: 16,
-                            //         fontWeight: FontWeight.w600,
-                            //       ),
-                            //     ),
-                            //     const SizedBox(width: 10),
-                            //     InkWell(
-                            //       onTap: () async {
-                            //         _showSubmitProgressDialog();
-                            //         // await submitMapData(
-                            //         //   selectedMapObjectsUpdate,
-                            //         // );
-                            //       },
-                            //       borderRadius: BorderRadius.circular(8),
-                            //       child: Container(
-                            //         height: 30,
-                            //         width: 70,
-                            //         alignment: Alignment.center,
-                            //         decoration: BoxDecoration(
-                            //           color: Colors.green,
-                            //           borderRadius: BorderRadius.circular(8),
-                            //         ),
-                            //         child: const Text(
-                            //           "Submit",
-                            //           style: TextStyle(
-                            //             color: Colors.white,
-                            //             fontSize: 16,
-                            //             fontWeight: FontWeight.bold,
-                            //           ),
-                            //         ),
-                            //       ),
-                            //     ),
-                            //   ],
-                            // ),
                             const Spacer(),
                             SizedBox(
                               width: 90,
@@ -4549,7 +4836,9 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                         print(
                                           "in button delete Updated $selectedMapObjectsUpdate",
                                         );
-
+                                        setState(() {
+                                          spanDelete = true;
+                                        });
                                         await submitMapData(
                                           selectedMapObjectsUpdate,
                                         );
@@ -4601,10 +4890,10 @@ class _MapScreenGFState extends State<MapScreenGF> {
                             ),
                           ],
                         ),
-                        ///////////////mark as complete changes 11-26-2026
                         Builder(
                           builder: (context) {
                             final polyline = overHeadPolylines[index];
+                            final spanId = polyline.oid.toString();
 
                             final maintTypes = polyline.maintType
                                 .split(',')
@@ -4639,143 +4928,626 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                 .trim()
                                 .toUpperCase();
 
-                            final shouldShowRow =
+                            final shouldShowMarkCompleted =
                                 ![
                                   'PENDING',
                                   'CLOSED',
                                   'COMPLETED',
                                 ].contains(jobStatus) &&
-                                (selectedStatus == 'PENDING' ||
-                                    selectedStatus == 'FAILED' ||
-                                    selectedStatus == 'REWORK');
+                                [
+                                  'PENDING',
+                                  'FAILED',
+                                  'REWORK',
+                                ].contains(selectedStatus);
+
+                            final shouldShowReworkCompleted =
+                                ![
+                                  'PENDING',
+                                  'CLOSED',
+                                  'COMPLETED',
+                                ].contains(jobStatus) &&
+                                selectedStatus == 'COMPLETED'|| selectedStatus == 'REWORK COMPLETED';
 
                             print('selectedMaintType: $selectedMaintType');
                             print('selectedStatus: $selectedStatus');
                             print('jobStatus: $jobStatus');
-                            print('shouldShowRow: $shouldShowRow');
 
-                            if (!shouldShowRow) {
-                              return const SizedBox.shrink();
-                            }
+                            // Pending / Failed / Rework section
+                            if (shouldShowMarkCompleted) {
+                              return Row(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  Checkbox(
+                                    value: isMarkAsRead,
+                                    activeColor: Colors.green,
+                                    onChanged: (value) {
+                                      setDialogState(() {
+                                        isMarkAsRead = value ?? false;
 
-                            return Row(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              children: [
-                                Checkbox(
-                                  value: isMarkAsRead,
-                                  activeColor: Colors.green,
-                                  onChanged: (value) {
-                                    setDialogState(() {
-                                      isMarkAsRead = value ?? false;
+                                        if (isMarkAsRead) {
+                                          for (
+                                            int i = 0;
+                                            i < maintTypes.length;
+                                            i++
+                                          ) {
+                                            final status =
+                                                i < maintStatuses.length
+                                                ? maintStatuses[i]
+                                                      .trim()
+                                                      .toUpperCase()
+                                                : '';
 
-                                      if (isMarkAsRead) {
-                                        for (
-                                          int i = 0;
-                                          i < maintTypes.length;
-                                          i++
-                                        ) {
-                                          final status =
-                                              i < maintStatuses.length
-                                              ? maintStatuses[i]
-                                                    .trim()
-                                                    .toUpperCase()
-                                              : '';
+                                            if (![
+                                              'PENDING',
+                                              'FAILED',
+                                              'REWORK',
+                                            ].contains(status)) {
+                                              continue;
+                                            }
 
-                                          if (status != 'PENDING' &&
-                                              status != 'FAILED' &&
-                                              status != 'REWORK') {
-                                            continue;
+                                            final parentFeatureId =
+                                                i < coordinateIds.length
+                                                ? coordinateIds[i]
+                                                : '';
+
+                                            if (parentFeatureId.isEmpty)
+                                              continue;
+
+                                            final exists = lines.any(
+                                              (e) =>
+                                                  e['mapId'] ==
+                                                      polyline.oid.toString() &&
+                                                  e['parentFeatureId']
+                                                          .toString() ==
+                                                      parentFeatureId &&
+                                                  e['maintTypes']
+                                                          .toString()
+                                                          .toUpperCase() ==
+                                                      maintTypes[i]
+                                                          .trim()
+                                                          .toUpperCase(),
+                                            );
+
+                                            if (!exists) {
+                                              lines.add({
+                                                'mapId': polyline.oid
+                                                    .toString(),
+                                                'crewId': id.toString(),
+                                                'parentFeatureId':
+                                                    parentFeatureId,
+                                                'maintTypes': maintTypes[i],
+                                                'tokenNo': widget.jobNo,
+                                              });
+                                            }
                                           }
-
-                                          final parentFeatureId =
-                                              i < coordinateIds.length
-                                              ? coordinateIds[i]
-                                              : '';
-
-                                          if (parentFeatureId.isEmpty) continue;
-
-                                          final exists = lines.any(
+                                        } else {
+                                          lines.removeWhere(
                                             (e) =>
                                                 e['mapId'] ==
                                                     polyline.oid.toString() &&
-                                                e['parentFeatureId']
-                                                        .toString() ==
-                                                    parentFeatureId &&
                                                 e['maintTypes']
                                                         .toString()
                                                         .toUpperCase() ==
-                                                    maintTypes[i]
-                                                        .trim()
-                                                        .toUpperCase(),
+                                                    selectedType,
                                           );
-
-                                          if (!exists) {
-                                            lines.add({
-                                              'mapId': polyline.oid.toString(),
-                                              'crewId': id.toString(),
-                                              'parentFeatureId':
-                                                  parentFeatureId,
-                                              'maintTypes': maintTypes[i],
-                                              'tokenNo': widget.jobNo,
-                                            });
-                                          }
                                         }
-                                      } else {
-                                        lines.removeWhere(
-                                          (e) =>
-                                              e['mapId'] ==
-                                                  polyline.oid.toString() &&
-                                              e['maintTypes']
-                                                      .toString()
-                                                      .toUpperCase() ==
-                                                  selectedType,
-                                        );
-                                      }
 
-                                      print('Updated lines: $lines');
-                                    });
-                                  },
-                                ),
-                                const Text(
-                                  'Mark as Completed',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                                        print('Updated lines: $lines');
+                                      });
+                                    },
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                InkWell(
-                                  onTap: isMarkAsRead
-                                      ? () async {
-                                          _showSubmitProgressDialog(index);
-                                        }
-                                      : null,
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Opacity(
-                                    opacity: isMarkAsRead ? 1.0 : 0.4,
-                                    child: Container(
-                                      height: 30,
-                                      width: 64,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: Colors.green,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Text(
-                                        'Submit',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
+                                  const Text(
+                                    'Mark as Completed',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  InkWell(
+                                    onTap: isMarkAsRead
+                                        ? () async {
+                                            _showSubmitProgressDialog(index);
+                                          }
+                                        : null,
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Opacity(
+                                      opacity: isMarkAsRead ? 1.0 : 0.4,
+                                      child: Container(
+                                        height: 30,
+                                        width: 64,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: Colors.green,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'Submit',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            );
+                                ],
+                              );
+                            }
+                            // Completed section: Complete / Rework / Submit
+                            else if (shouldShowReworkCompleted) {
+                              selectedStatusCheck =
+                                  spanStatusSelection[spanId] ?? '';
+                              print(
+                                "spanStatusSelection222 $spanStatusSelection",
+                              );
+                              return Column(
+                                children: [
+                                  Row(
+                                    children: [
+                                      // Complete
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap:
+                                            selectedStatusCheck == 'REWORK'
+                                                // //Switch Complete ↔ Rework allowed code
+                                                &&
+                                                spanStatusSelection.length > 1
+                                            ? null
+                                            : () {
+                                                print(
+                                                  'COMPLETE clicked: $spanId',
+                                                );
+
+                                                setDialogState(() {
+                                                  if (spanStatusSelection
+                                                          .length ==
+                                                      1) {
+                                                    if (spanStatusSelection[spanId] ==
+                                                        'COMPLETE') {
+                                                      spanStatusSelection
+                                                          .remove(spanId);
+                                                      lastSpanStatusSelection =
+                                                          null;
+                                                    } else {
+                                                      spanStatusSelection[spanId] =
+                                                          'COMPLETE';
+                                                      lastSpanStatusSelection =
+                                                          'COMPLETE';
+                                                    }
+                                                  } else {
+                                                    spanStatusSelection[spanId] =
+                                                        'COMPLETE';
+                                                    lastSpanStatusSelection =
+                                                        'COMPLETE';
+                                                  }
+
+                                                  print(
+                                                    'Updated spanStatusSelection: $spanStatusSelection',
+                                                  );
+                                                });
+                                              },
+                                        child: Container(
+                                          width: 95,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                selectedStatusCheck ==
+                                                    'COMPLETE'
+                                                ? Colors.green.withValues(
+                                                    alpha: 0.12,
+                                                  )
+                                                : Colors.grey.withValues(
+                                                    alpha: 0.08,
+                                                  ),
+                                            border: Border.all(
+                                              color:
+                                                  selectedStatusCheck ==
+                                                      'COMPLETE'
+                                                  ? Colors.green
+                                                  : Colors.grey.shade400,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                selectedStatusCheck ==
+                                                        'COMPLETE'
+                                                    ? Icons.check_circle
+                                                    : Icons
+                                                          .check_circle_outline,
+                                                color:
+                                                    selectedStatusCheck ==
+                                                        'COMPLETE'
+                                                    ? Colors.green
+                                                    : Colors.grey.shade600,
+                                                size: 17,
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                'Complete',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color:
+                                                      selectedStatusCheck ==
+                                                          'COMPLETE'
+                                                      ? Colors.green.shade800
+                                                      : Colors.grey.shade700,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+
+                                      const SizedBox(width: 6),
+
+                                      // Rework
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap:
+                                            selectedStatusCheck == 'COMPLETE'
+                                                //Switch Complete ↔ Rework allowed code
+                                                &&
+                                                spanStatusSelection.length > 1
+                                            ? null
+                                            : () {
+                                                print(
+                                                  'REWORK clicked: $spanId',
+                                                );
+
+                                                setDialogState(() {
+                                                  if (spanStatusSelection
+                                                          .length ==
+                                                      1) {
+                                                    if (spanStatusSelection[spanId] ==
+                                                        'REWORK') {
+                                                      spanStatusSelection
+                                                          .remove(spanId);
+                                                      lastSpanStatusSelection =
+                                                          null;
+                                                    } else {
+                                                      spanStatusSelection[spanId] =
+                                                          'REWORK';
+                                                      lastSpanStatusSelection =
+                                                          'REWORK';
+                                                    }
+                                                  } else {
+                                                    spanStatusSelection[spanId] =
+                                                        'REWORK';
+                                                    lastSpanStatusSelection =
+                                                        'REWORK';
+                                                  }
+
+                                                  print(
+                                                    'Updated spanStatusSelection: $spanStatusSelection',
+                                                  );
+                                                });
+                                              },
+                                        child: Container(
+                                          width: 85,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                selectedStatusCheck == 'REWORK'
+                                                ? Colors.orange.withValues(
+                                                    alpha: 0.13,
+                                                  )
+                                                : Colors.grey.withValues(
+                                                    alpha: 0.08,
+                                                  ),
+                                            border: Border.all(
+                                              color:
+                                                  selectedStatusCheck ==
+                                                      'REWORK'
+                                                  ? Colors.orange
+                                                  : Colors.grey.shade400,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                selectedStatusCheck == 'REWORK'
+                                                    ? Icons.refresh
+                                                    : Icons
+                                                          .build_circle_outlined,
+                                                color:
+                                                    selectedStatusCheck ==
+                                                        'REWORK'
+                                                    ? Colors.deepOrange
+                                                    : Colors.grey.shade600,
+                                                size: 17,
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                'Rework',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color:
+                                                      selectedStatusCheck ==
+                                                          'REWORK'
+                                                      ? Colors.deepOrange
+                                                      : Colors.grey.shade700,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+
+                                      const SizedBox(width: 7),
+
+                                      // Submit
+                                      Expanded(
+                                        child: Container(
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF218838),
+                                            // selectedStatusCheck!.isEmpty
+                                            //     ? Colors.grey.shade400
+                                            //     : const Color(0xFF218838),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            boxShadow: const [
+                                              BoxShadow(
+                                                color: Colors.black12,
+                                                blurRadius: 2,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Material(
+                                            color: Colors.transparent,
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              onTap:
+                                                  // selectedStatusCheck!.isEmpty
+                                                  // ? null
+                                                  // :
+                                                  () {
+                                                    if (selectedStatusCheck!
+                                                        .isEmpty) {
+                                                      showSelectionWarningDialog(
+                                                        context,
+                                                      );
+                                                      return;
+                                                    }
+                                                    print('SUBMIT clicked');
+                                                    print(
+                                                      'Selected spans: $spanStatusSelection',
+                                                    );
+
+                                                    setDialogState(() {
+                                                      showPopup = false;
+                                                      _isReworkCompleteSubmit =
+                                                          true;
+                                                    });
+
+                                                    showBatchReworkCompletedDialog();
+                                                  },
+                                              child: const Center(
+                                                child: Text(
+                                                  'Submit',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
+                              );
+                            }
+
+                            return const SizedBox.shrink();
                           },
                         ),
+                        ///////////////mark as complete changes 11-26-2026
+                        // Builder(
+                        //   builder: (context) {
+                        //     final polyline = overHeadPolylines[index];
+
+                        //     final maintTypes = polyline.maintType
+                        //         .split(',')
+                        //         .map((e) => e.trim())
+                        //         .toList();
+
+                        //     final maintStatuses = polyline.maintStatus
+                        //         .split(',')
+                        //         .map((e) => e.trim().toUpperCase())
+                        //         .toList();
+
+                        //     final coordinateIds = polyline.coordinateIds
+                        //         .split(',')
+                        //         .map((e) => e.trim())
+                        //         .toList();
+
+                        //     final selectedType = selectedMaintType
+                        //         .trim()
+                        //         .toUpperCase();
+
+                        //     final selectedIndex = maintTypes.indexWhere(
+                        //       (type) => type.toUpperCase() == selectedType,
+                        //     );
+
+                        //     final selectedStatus =
+                        //         selectedIndex >= 0 &&
+                        //             selectedIndex < maintStatuses.length
+                        //         ? maintStatuses[selectedIndex]
+                        //         : '';
+
+                        //     final jobStatus = selectedJobStatus
+                        //         .trim()
+                        //         .toUpperCase();
+
+                        //     final shouldShowRow =
+                        //         ![
+                        //           'PENDING',
+                        //           'CLOSED',
+                        //           'COMPLETED',
+                        //         ].contains(jobStatus) &&
+                        //         (selectedStatus == 'PENDING' ||
+                        //             selectedStatus == 'FAILED' ||
+                        //             selectedStatus == 'REWORK');
+
+                        //     print('selectedMaintType: $selectedMaintType');
+                        //     print('selectedStatus: $selectedStatus');
+                        //     print('jobStatus: $jobStatus');
+                        //     print('shouldShowRow: $shouldShowRow');
+
+                        //     if (!shouldShowRow) {
+                        //       return const SizedBox.shrink();
+                        //     }
+
+                        //     return Row(
+                        //       mainAxisAlignment: MainAxisAlignment.start,
+                        //       children: [
+                        //         Checkbox(
+                        //           value: isMarkAsRead,
+                        //           activeColor: Colors.green,
+                        //           onChanged: (value) {
+                        //             setDialogState(() {
+                        //               isMarkAsRead = value ?? false;
+
+                        //               if (isMarkAsRead) {
+                        //                 for (
+                        //                   int i = 0;
+                        //                   i < maintTypes.length;
+                        //                   i++
+                        //                 ) {
+                        //                   final status =
+                        //                       i < maintStatuses.length
+                        //                       ? maintStatuses[i]
+                        //                             .trim()
+                        //                             .toUpperCase()
+                        //                       : '';
+
+                        //                   if (status != 'PENDING' &&
+                        //                       status != 'FAILED' &&
+                        //                       status != 'REWORK') {
+                        //                     continue;
+                        //                   }
+
+                        //                   final parentFeatureId =
+                        //                       i < coordinateIds.length
+                        //                       ? coordinateIds[i]
+                        //                       : '';
+
+                        //                   if (parentFeatureId.isEmpty) continue;
+
+                        //                   final exists = lines.any(
+                        //                     (e) =>
+                        //                         e['mapId'] ==
+                        //                             polyline.oid.toString() &&
+                        //                         e['parentFeatureId']
+                        //                                 .toString() ==
+                        //                             parentFeatureId &&
+                        //                         e['maintTypes']
+                        //                                 .toString()
+                        //                                 .toUpperCase() ==
+                        //                             maintTypes[i]
+                        //                                 .trim()
+                        //                                 .toUpperCase(),
+                        //                   );
+
+                        //                   if (!exists) {
+                        //                     lines.add({
+                        //                       'mapId': polyline.oid.toString(),
+                        //                       'crewId': id.toString(),
+                        //                       'parentFeatureId':
+                        //                           parentFeatureId,
+                        //                       'maintTypes': maintTypes[i],
+                        //                       'tokenNo': widget.jobNo,
+                        //                     });
+                        //                   }
+                        //                 }
+                        //               } else {
+                        //                 lines.removeWhere(
+                        //                   (e) =>
+                        //                       e['mapId'] ==
+                        //                           polyline.oid.toString() &&
+                        //                       e['maintTypes']
+                        //                               .toString()
+                        //                               .toUpperCase() ==
+                        //                           selectedType,
+                        //                 );
+                        //               }
+
+                        //               print('Updated lines: $lines');
+                        //             });
+                        //           },
+                        //         ),
+                        //         const Text(
+                        //           'Mark as Completed',
+                        //           style: TextStyle(
+                        //             fontSize: 16,
+                        //             fontWeight: FontWeight.w600,
+                        //           ),
+                        //         ),
+                        //         const SizedBox(width: 8),
+                        //         InkWell(
+                        //           onTap: isMarkAsRead
+                        //               ? () async {
+                        //                   _showSubmitProgressDialog(index);
+                        //                 }
+                        //               : null,
+                        //           borderRadius: BorderRadius.circular(8),
+                        //           child: Opacity(
+                        //             opacity: isMarkAsRead ? 1.0 : 0.4,
+                        //             child: Container(
+                        //               height: 30,
+                        //               width: 64,
+                        //               alignment: Alignment.center,
+                        //               decoration: BoxDecoration(
+                        //                 color: Colors.green,
+                        //                 borderRadius: BorderRadius.circular(8),
+                        //               ),
+                        //               child: const Text(
+                        //                 'Submit',
+                        //                 style: TextStyle(
+                        //                   color: Colors.white,
+                        //                   fontSize: 16,
+                        //                   fontWeight: FontWeight.bold,
+                        //                 ),
+                        //               ),
+                        //             ),
+                        //           ),
+                        //         ),
+                        //       ],
+                        //     );
+                        //   },
+                        // ),
+
                         //////////////////////////
                         Align(
                           alignment: Alignment.centerLeft,
@@ -5431,97 +6203,98 @@ class _MapScreenGFState extends State<MapScreenGF> {
                                                 )
                                                 .toList(),
                                           ),
-                                    if (selectedMaintStatus == 'Completed' ||
-                                        selectedMaintStatus ==
-                                            'Rework Completed')
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 8),
-                                        child: Wrap(
-                                          spacing: 12,
-                                          runSpacing: 10,
-                                          children: [
-                                            ElevatedButton.icon(
-                                              onPressed: () {
-                                                showReworkDialog(
-                                                  overHeadPolylines[index]
-                                                      .coordinateIds,
-                                                  overHeadPolylines[index]
-                                                      .maintType,
-                                                  overHeadPolylines[index]
-                                                      .maintStatus,
-                                                );
-                                              },
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: Colors.orange,
-                                                foregroundColor: Colors.white,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      vertical: 12,
-                                                      horizontal: 18,
-                                                    ),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                ),
-                                              ),
-                                              icon: const Icon(
-                                                Icons.refresh,
-                                                color: Colors.black,
-                                              ),
-                                              label: const Text(
-                                                "Rework",
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.black,
-                                                ),
-                                              ),
-                                            ),
 
-                                            ElevatedButton.icon(
-                                              onPressed: () {
-                                                showFinalCompletionDialog(
-                                                  overHeadPolylines[index]
-                                                      .coordinateIds,
-                                                  overHeadPolylines[index]
-                                                      .maintType,
-                                                  overHeadPolylines[index]
-                                                      .completedByCrewId,
-                                                  overHeadPolylines[index]
-                                                      .maintStatus,
-                                                );
-                                              },
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor:
-                                                    const Color.fromARGB(
-                                                      255,
-                                                      22,
-                                                      138,
-                                                      26,
-                                                    ),
-                                                foregroundColor: Colors.white,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      vertical: 12,
-                                                      horizontal: 18,
-                                                    ),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                ),
-                                              ),
-                                              icon: const Icon(
-                                                Icons.check_circle_outline,
-                                              ),
-                                              label: const Text(
-                                                "Completed",
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                                    // if (selectedMaintStatus == 'Completed' ||
+                                    //     selectedMaintStatus ==
+                                    //         'Rework Completed')
+                                    //   Padding(
+                                    //     padding: const EdgeInsets.only(top: 8),
+                                    //     child: Wrap(
+                                    //       spacing: 12,
+                                    //       runSpacing: 10,
+                                    //       children: [
+                                    //         ElevatedButton.icon(
+                                    //           onPressed: () {
+                                    //             showReworkDialog(
+                                    //               overHeadPolylines[index]
+                                    //                   .coordinateIds,
+                                    //               overHeadPolylines[index]
+                                    //                   .maintType,
+                                    //               overHeadPolylines[index]
+                                    //                   .maintStatus,
+                                    //             );
+                                    //           },
+                                    //           style: ElevatedButton.styleFrom(
+                                    //             backgroundColor: Colors.orange,
+                                    //             foregroundColor: Colors.white,
+                                    //             padding:
+                                    //                 const EdgeInsets.symmetric(
+                                    //                   vertical: 12,
+                                    //                   horizontal: 18,
+                                    //                 ),
+                                    //             shape: RoundedRectangleBorder(
+                                    //               borderRadius:
+                                    //                   BorderRadius.circular(5),
+                                    //             ),
+                                    //           ),
+                                    //           icon: const Icon(
+                                    //             Icons.refresh,
+                                    //             color: Colors.black,
+                                    //           ),
+                                    //           label: const Text(
+                                    //             "Rework",
+                                    //             style: TextStyle(
+                                    //               fontWeight: FontWeight.bold,
+                                    //               color: Colors.black,
+                                    //             ),
+                                    //           ),
+                                    //         ),
+
+                                    //         ElevatedButton.icon(
+                                    //           onPressed: () {
+                                    //             showFinalCompletionDialog(
+                                    //               overHeadPolylines[index]
+                                    //                   .coordinateIds,
+                                    //               overHeadPolylines[index]
+                                    //                   .maintType,
+                                    //               overHeadPolylines[index]
+                                    //                   .completedByCrewId,
+                                    //               overHeadPolylines[index]
+                                    //                   .maintStatus,
+                                    //             );
+                                    //           },
+                                    //           style: ElevatedButton.styleFrom(
+                                    //             backgroundColor:
+                                    //                 const Color.fromARGB(
+                                    //                   255,
+                                    //                   22,
+                                    //                   138,
+                                    //                   26,
+                                    //                 ),
+                                    //             foregroundColor: Colors.white,
+                                    //             padding:
+                                    //                 const EdgeInsets.symmetric(
+                                    //                   vertical: 12,
+                                    //                   horizontal: 18,
+                                    //                 ),
+                                    //             shape: RoundedRectangleBorder(
+                                    //               borderRadius:
+                                    //                   BorderRadius.circular(5),
+                                    //             ),
+                                    //           ),
+                                    //           icon: const Icon(
+                                    //             Icons.check_circle_outline,
+                                    //           ),
+                                    //           label: const Text(
+                                    //             "Completed",
+                                    //             style: TextStyle(
+                                    //               fontWeight: FontWeight.bold,
+                                    //             ),
+                                    //           ),
+                                    //         ),
+                                    //       ],
+                                    //     ),
+                                    //   ),
                                   ],
                                 ),
                               );
@@ -6455,10 +7228,17 @@ class _MapScreenGFState extends State<MapScreenGF> {
           }
 
           await batch.commit(noResult: true);
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Submitted Successfully")),
-          );
+          if (spanDelete == true) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Span Deleted Successfully")),
+            );
+            spanDelete = false;
+            print("spanDelete11 $spanDelete");
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Submitted Successfully")),
+            );
+          }
           selectedMapObjects.clear();
           print("Submitted Successfully $selectedMapObjects");
           print("Updated Successfully $selectedMapObjectsUpdate");
@@ -6468,6 +7248,10 @@ class _MapScreenGFState extends State<MapScreenGF> {
           Navigator.pop(context);
           showPopup = false;
           loadApiData();
+        }
+        if (spanDelete == true) {
+          spanDelete = false;
+          print("spanDelete22 $spanDelete");
         }
       } catch (e) {
         setState(() {});
@@ -6484,7 +7268,10 @@ class _MapScreenGFState extends State<MapScreenGF> {
         print("Submitted Successfully $selectedMapObjects");
         Navigator.pop(context);
         showPopup = false;
-        //  loadApiData();
+        if (spanDelete == true) {
+          spanDelete = false;
+          print("spanDelete33 $spanDelete");
+        }
       }
     } else {
       setState(() {});
@@ -6502,7 +7289,10 @@ class _MapScreenGFState extends State<MapScreenGF> {
       print("Submitted Successfully $selectedMapObjects");
       Navigator.pop(context);
       showPopup = false;
-      // loadApiData();
+      if (spanDelete == true) {
+        spanDelete = false;
+        print("spanDelete44 $spanDelete");
+      }
     }
   }
 
@@ -6511,7 +7301,7 @@ class _MapScreenGFState extends State<MapScreenGF> {
   ) async {
     print("APIcalled");
 
-    print('11111:: ${jsonEncode(mapData)}');
+    print('reworkORCompletedMapData11111:: ${jsonEncode(mapData)}');
     if (await _hasFastInternet()) {
       try {
         final response = await http.post(
@@ -6548,10 +7338,18 @@ class _MapScreenGFState extends State<MapScreenGF> {
           Navigator.of(context, rootNavigator: true).pop();
 
           // Close Details Dialog
-          Navigator.of(context, rootNavigator: true).pop();
+          if (_isReworkCompleteSubmit) {
+            Navigator.of(context, rootNavigator: true).pop();
+            _isReworkCompleteSubmit = false;
+          }
 
           showPopup = false;
           loadApiData();
+          setState(() {
+            spanStatusSelection.clear();
+            lastSpanStatusSelection = null;
+            selectedStatusCheck = null;
+          });
         }
       } catch (e) {
         await DatabaseHelper.instance.saveOfflineReworkCompleted(
@@ -7454,45 +8252,49 @@ class _MapScreenGFState extends State<MapScreenGF> {
                           // currentMaintTypes.map((type) {
                           return SizedBox(
                             width: 130,
-                            child: CheckboxListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              value: selectedWorkTypes[type] ?? false,
-                              title: Text(
-                                type,
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                              controlAffinity: ListTileControlAffinity.leading,
-                              onChanged: (value) async {
-                                setDialogState(() {
-                                  selectedWorkTypes[type] = value ?? false;
-                                });
-
-                                if (value == true) {
+                            child: Material(
+                              color: Colors.transparent,
+                              child: CheckboxListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                value: selectedWorkTypes[type] ?? false,
+                                title: Text(
+                                  type,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                onChanged: (value) async {
                                   setDialogState(() {
-                                    crewLoading[type] = true;
+                                    selectedWorkTypes[type] = value ?? false;
                                   });
 
-                                  if (await _hasFastInternet()) {
-                                    await DatabaseHelper.instance
-                                        .fetchAndSaveCrew(type);
+                                  if (value == true) {
+                                    setDialogState(() {
+                                      crewLoading[type] = true;
+                                    });
+
+                                    if (await _hasFastInternet()) {
+                                      await DatabaseHelper.instance
+                                          .fetchAndSaveCrew(type);
+                                    }
+
+                                    final crews = await DatabaseHelper.instance
+                                        .getCrewList(type);
+
+                                    setDialogState(() {
+                                      crewMap[type] = crews;
+                                      crewLoading[type] = false;
+                                    });
+                                  } else {
+                                    setDialogState(() {
+                                      selectedCrew.remove(type);
+                                      crewMap.remove(type);
+                                      crewLoading.remove(type);
+                                    });
                                   }
-
-                                  final crews = await DatabaseHelper.instance
-                                      .getCrewList(type);
-
-                                  setDialogState(() {
-                                    crewMap[type] = crews;
-                                    crewLoading[type] = false;
-                                  });
-                                } else {
-                                  setDialogState(() {
-                                    selectedCrew.remove(type);
-                                    crewMap.remove(type);
-                                    crewLoading.remove(type);
-                                  });
-                                }
-                              },
+                                },
+                              ),
                             ),
                           );
                         }).toList(),
@@ -7941,20 +8743,24 @@ class _MapScreenGFState extends State<MapScreenGF> {
                         children: completedMaintTypes.map((type) {
                           return SizedBox(
                             width: 140,
-                            child: CheckboxListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              controlAffinity: ListTileControlAffinity.leading,
-                              title: Text(
-                                type,
-                                style: const TextStyle(fontSize: 11),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: CheckboxListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                title: Text(
+                                  type,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                value: selectedWorkTypes[type] ?? false,
+                                onChanged: (value) {
+                                  setDialogState(() {
+                                    selectedWorkTypes[type] = value ?? false;
+                                  });
+                                },
                               ),
-                              value: selectedWorkTypes[type] ?? false,
-                              onChanged: (value) {
-                                setDialogState(() {
-                                  selectedWorkTypes[type] = value ?? false;
-                                });
-                              },
                             ),
                           );
                         }).toList(),
@@ -8193,6 +8999,733 @@ class _MapScreenGFState extends State<MapScreenGF> {
                   ),
                 ),
               ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void showBatchReworkCompletedDialog() {
+    final selectedSpans = overHeadPolylines
+        .where(
+          (polyline) =>
+              spanStatusSelection.containsKey(polyline.oid.toString()),
+        )
+        .toList();
+
+    if (selectedSpans.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please select at least one span.")),
+      );
+      return;
+    }
+
+    String getKey(OverHeadPolylineData polyline, String type) {
+      return "${polyline.oid}_$type";
+    }
+
+    List<String> getCompletedTypes(OverHeadPolylineData polyline) {
+      final types = polyline.maintType.split(",").map((e) => e.trim()).toList();
+
+      final statuses = polyline.maintStatus
+          .split(",")
+          .map((e) => e.trim().toUpperCase())
+          .toList();
+
+      final result = <String>[];
+
+      for (int i = 0; i < types.length && i < statuses.length; i++) {
+        if (statuses[i] == "COMPLETED" || statuses[i] == "REWORK COMPLETED") {
+          result.add(types[i]);
+        }
+      }
+
+      return result;
+    }
+
+    final Map<String, bool> selectedTypes = {};
+    final Map<String, String?> selectedCrews = {};
+    final Map<String, List<Map<String, dynamic>>> crewsByType = {};
+    final Map<String, bool> crewLoadingByType = {};
+
+    final Map<String, List<OverHeadPolylineData>> groupedTypes = {};
+
+    for (final polyline in selectedSpans) {
+      final completedTypes = getCompletedTypes(polyline);
+
+      for (final type in completedTypes) {
+        groupedTypes.putIfAbsent(type, () => []);
+        groupedTypes[type]!.add(polyline);
+      }
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final isRework = selectedSpans.any(
+              (polyline) =>
+                  spanStatusSelection[polyline.oid.toString()] == "REWORK",
+            );
+
+            final dialogTitle = isRework
+                ? "Rework?"
+                : "Select Work Type to Mark as Final Completion";
+
+            final subtitle = isRework
+                ? "${selectedSpans.length} lines are selected for rework"
+                : "Once you mark complete, you can no longer submit for rework";
+            final contentTitle = isRework
+                ? "Choose the work types and assign a crew to each one."
+                : "Choose the work types";
+            final buttonLabel = isRework ? "Yes, Rework" : "Complete";
+            return AlertDialog(
+              backgroundColor: const Color(0xFFF7F9FC),
+              surfaceTintColor: Colors.transparent,
+              elevation: 10,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              titlePadding: const EdgeInsets.fromLTRB(20, 20, 16, 10),
+              contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7F0FF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.assignment_turned_in_outlined,
+                      color: Color(0xFF07559C),
+                      size: 25,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          dialogTitle,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF183153),
+                          ),
+                        ),
+
+                        //         SizedBox(height: 3),
+                        //         Container(
+                        //              padding: const EdgeInsets.symmetric(
+                        //       horizontal: 10,
+                        //       vertical: 6,
+                        //     ),
+                        //     decoration: BoxDecoration(
+                        //  color: const Color(0xFFFFD8A8),
+                        //       borderRadius: BorderRadius.circular(20),
+                        //     ),
+                        //           child: Text(
+                        //             subtitle,
+                        //             style: TextStyle(
+                        //          color: const Color.fromARGB(161, 179, 99, 2),
+                        //         fontSize: 11,
+                        //         fontWeight: FontWeight.bold,
+                        //             ),
+                        //           ),
+                        //         ),
+                      ],
+                    ),
+                  ),
+                  // Container(
+                  //   padding: const EdgeInsets.symmetric(
+                  //     horizontal: 10,
+                  //     vertical: 6,
+                  //   ),
+                  //   decoration: BoxDecoration(
+                  //     color: const Color(0xFFE7F0FF),
+                  //     borderRadius: BorderRadius.circular(20),
+                  //   ),
+                  //   child: Text(
+                  //     "${selectedSpans.length} Spans",
+                  //     style: const TextStyle(
+                  //       color: Color(0xFF07559C),
+                  //       fontSize: 11,
+                  //       fontWeight: FontWeight.bold,
+                  //     ),
+                  //   ),
+                  // ),
+                ],
+              ),
+
+              content: SizedBox(
+                width: 550,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF2FA),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.info_outline,
+                              color: Color(0xFF07559C),
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                subtitle,
+                                // "Choose the work types to submit. "
+                                // "For rework, select the assigned crew.",
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.blueGrey.shade800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          contentTitle,
+                          style: TextStyle(
+                            // fontWeight: FontWeight.bold,
+                            fontSize: 17,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 10),
+
+                      ...groupedTypes.entries.map((entry) {
+                        final type = entry.key;
+                        final spans = entry.value;
+
+                        final isSelected = spans.every(
+                          (polyline) =>
+                              selectedTypes[getKey(polyline, type)] == true,
+                        );
+
+                        final reworkSpans = spans.where((polyline) {
+                          return selectedTypes[getKey(polyline, type)] ==
+                                  true &&
+                              spanStatusSelection[polyline.oid.toString()] ==
+                                  "REWORK";
+                        }).toList();
+
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF8BB8E8)
+                                  : const Color(0xFFE1E7EF),
+                              width: 1,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.035),
+                                blurRadius: 5,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              Material(
+                                color: Colors.transparent,
+                                child: CheckboxListTile(
+                                  dense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 5,
+                                  ),
+                                  activeColor: const Color(0xFF0759A5),
+                                  controlAffinity:
+                                      ListTileControlAffinity.leading,
+                                  checkboxShape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  title: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          type,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF26364A),
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEAF2FC),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          "${spans.length} Lines",
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF07559C),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  value: isSelected,
+                                  onChanged: (value) async {
+                                    final checked = value ?? false;
+
+                                    setDialogState(() {
+                                      for (final polyline in spans) {
+                                        final key = getKey(polyline, type);
+                                        selectedTypes[key] = checked;
+                                      }
+
+                                      if (!checked) {
+                                        selectedCrews.remove(type);
+                                      }
+                                    });
+
+                                    if (checked) {
+                                      final hasReworkSpan = spans.any(
+                                        (polyline) =>
+                                            spanStatusSelection[polyline.oid
+                                                .toString()] ==
+                                            "REWORK",
+                                      );
+
+                                      if (hasReworkSpan) {
+                                        setDialogState(() {
+                                          crewLoadingByType[type] = true;
+                                        });
+
+                                        if (await _hasFastInternet()) {
+                                          await DatabaseHelper.instance
+                                              .fetchAndSaveCrew(type);
+                                        }
+
+                                        final crews = await DatabaseHelper
+                                            .instance
+                                            .getCrewList(type);
+
+                                        setDialogState(() {
+                                          crewsByType[type] = crews;
+                                          crewLoadingByType[type] = false;
+                                        });
+                                      }
+                                    }
+                                  },
+                                ),
+                              ),
+
+                              if (reworkSpans.isNotEmpty)
+                                Container(
+                                  margin: const EdgeInsets.fromLTRB(
+                                    14,
+                                    0,
+                                    14,
+                                    12,
+                                  ),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF6ED),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFFFFD9B5),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.build_circle_outlined,
+                                            size: 17,
+                                            color: Colors.deepOrange,
+                                          ),
+                                          const SizedBox(width: 7),
+                                          const Expanded(
+                                            child: Text(
+                                              "Rework Crew Assignment",
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF9A4812),
+                                              ),
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFFE4CC),
+                                              borderRadius:
+                                                  BorderRadius.circular(15),
+                                            ),
+                                            child: Text(
+                                              "${reworkSpans.length} Lines",
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF9A4812),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+
+                                      const SizedBox(height: 12),
+
+                                      const Text(
+                                        "Select Crew",
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF596579),
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 6),
+
+                                      crewLoadingByType[type] == true
+                                          ? const Center(
+                                              child: Padding(
+                                                padding: EdgeInsets.all(12),
+                                                child:
+                                                    CircularProgressIndicator(),
+                                              ),
+                                            )
+                                          : DropdownButtonFormField<String>(
+                                              value: selectedCrews[type],
+                                              isExpanded: true,
+                                              hint: const Text(
+                                                "Choose a crew",
+                                                style: TextStyle(fontSize: 12),
+                                              ),
+                                              decoration: InputDecoration(
+                                                filled: true,
+                                                fillColor: Colors.white,
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 12,
+                                                      vertical: 12,
+                                                    ),
+                                                prefixIcon: const Icon(
+                                                  Icons.groups_outlined,
+                                                  size: 19,
+                                                  color: Color(0xFF07559C),
+                                                ),
+                                                border: OutlineInputBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(9),
+                                                  borderSide: const BorderSide(
+                                                    color: Color(0xFFD5DEE9),
+                                                  ),
+                                                ),
+                                                enabledBorder:
+                                                    OutlineInputBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            9,
+                                                          ),
+                                                      borderSide:
+                                                          const BorderSide(
+                                                            color: Color(
+                                                              0xFFD5DEE9,
+                                                            ),
+                                                          ),
+                                                    ),
+                                                focusedBorder:
+                                                    OutlineInputBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            9,
+                                                          ),
+                                                      borderSide:
+                                                          const BorderSide(
+                                                            color: Color(
+                                                              0xFF07559C,
+                                                            ),
+                                                            width: 1.5,
+                                                          ),
+                                                    ),
+                                              ),
+                                              items: (crewsByType[type] ?? [])
+                                                  .map((crew) {
+                                                    return DropdownMenuItem<
+                                                      String
+                                                    >(
+                                                      value: crew["id"]
+                                                          .toString(),
+                                                      child: Text(
+                                                        crew["name"].toString(),
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 12,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  })
+                                                  .toList(),
+                                              onChanged: (value) {
+                                                setDialogState(() {
+                                                  selectedCrews[type] = value;
+                                                });
+                                              },
+                                            ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ),
+
+              actions: [
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 100,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.blueGrey.shade700,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: BorderSide(color: Colors.blueGrey.shade300),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                        ),
+                        onPressed: _isReworkCompletedLoading
+                            ? null
+                            : () {
+                                Navigator.pop(dialogContext);
+                              },
+                        child: const Text(
+                          "Cancel",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 10),
+
+                    SizedBox(
+                      width: 140,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF218838),
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: Colors.grey.shade400,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          elevation: 2,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                        ),
+                        onPressed: _isReworkCompletedLoading
+                            ? null
+                            : () async {
+                                final batchList = <Map<String, dynamic>>[];
+
+                                for (final polyline in selectedSpans) {
+                                  final spanId = polyline.oid.toString();
+                                  final status = spanStatusSelection[spanId];
+
+                                  final maintTypes = polyline.maintType
+                                      .split(",")
+                                      .map((e) => e.trim())
+                                      .toList();
+
+                                  final lineIds = polyline.coordinateIds
+                                      .split(",")
+                                      .map((e) => e.trim())
+                                      .toList();
+
+                                  final crewIds = polyline.completedByCrewId
+                                      .split(",")
+                                      .map((e) => e.trim())
+                                      .toList();
+
+                                  final completedTypes = getCompletedTypes(
+                                    polyline,
+                                  );
+
+                                  final selectedSpanTypes = completedTypes
+                                      .where(
+                                        (type) =>
+                                            selectedTypes[getKey(
+                                              polyline,
+                                              type,
+                                            )] ==
+                                            true,
+                                      )
+                                      .toList();
+
+                                  if (selectedSpanTypes.isEmpty) {
+                                    continue;
+                                  }
+
+                                  for (final type in selectedSpanTypes) {
+                                    final pos = maintTypes.indexWhere(
+                                      (e) =>
+                                          e.toUpperCase() == type.toUpperCase(),
+                                    );
+
+                                    if (pos == -1 || pos >= lineIds.length) {
+                                      continue;
+                                    }
+
+                                    String crewId = "";
+
+                                    if (status == "REWORK") {
+                                      crewId = selectedCrews[type] ?? "";
+
+                                      if (crewId.isEmpty) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              "Please select crew for $type in Span $spanId",
+                                            ),
+                                          ),
+                                        );
+                                        return;
+                                      }
+                                    } else if (status == "COMPLETE") {
+                                      if (pos >= crewIds.length ||
+                                          crewIds[pos].isEmpty) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              "Crew ID missing for $type in Span $spanId",
+                                            ),
+                                          ),
+                                        );
+                                        return;
+                                      }
+
+                                      crewId = crewIds[pos];
+                                    }
+
+                                    batchList.add({
+                                      "status": status == "REWORK"
+                                          ? "REWORK"
+                                          : "FINAL COMPLETED",
+                                      "tokenNo": widget.jobNo,
+                                      "userId": id,
+                                      "lineId": lineIds[pos],
+                                      "crewId": crewId,
+                                      "maintType": type,
+                                    });
+                                  }
+                                }
+
+                                if (batchList.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        "Please select at least one work type.",
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+
+                                selectedMapObjectsReworkOrCompleted
+                                  ..clear()
+                                  ..addAll(batchList);
+
+                                print(
+                                  "BATCH SUBMISSION: "
+                                  "${jsonEncode(selectedMapObjectsReworkOrCompleted)}",
+                                );
+
+                                setDialogState(() {
+                                  _isReworkCompletedLoading = true;
+                                });
+
+                                try {
+                                  await reworkORCompletedMapData(
+                                    selectedMapObjectsReworkOrCompleted,
+                                  );
+                                } catch (e) {
+                                  debugPrint("Batch submission failed: $e");
+                                } finally {
+                                  if (dialogContext.mounted) {
+                                    setDialogState(() {
+                                      _isReworkCompletedLoading = false;
+                                    });
+                                  }
+                                }
+                              },
+                        icon: _isReworkCompletedLoading
+                            ? const SizedBox(
+                                height: 16,
+                                width: 16,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.cloud_upload_outlined, size: 17),
+                        label: Text(
+                          _isReworkCompletedLoading
+                              ? "Submitting..."
+                              : buttonLabel,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             );
           },
         );
@@ -11661,9 +13194,9 @@ class _MapScreenGFState extends State<MapScreenGF> {
 
   //////////
   bool get showSendLcpButton {
-   if (!isOnline) return false;
-    print("showSendLcpButton--- $selectedJobStatus");
-    if (selectedJobStatus.trim().toUpperCase() == 'PENDING LCP INSPECTION') {
+    if (!isOnline) return false;
+    // print("showSendLcpButton--- $selectedJobStatus");
+    if (selectedJobStatus.trim().toUpperCase() == 'PENDING LCP INSPECTION'||selectedJobStatus.trim().toUpperCase() == 'COMPLETED') {
       return false;
     }
 
@@ -11680,7 +13213,7 @@ class _MapScreenGFState extends State<MapScreenGF> {
           .toList();
 
       return statuses.isNotEmpty &&
-          statuses.every((status) => status == 'FINAL COMPLETED');
+          statuses.every((status) => status == 'FINAL COMPLETED' || status == 'NOT REQUIRED'||status=='PASSED',);
     });
   }
 

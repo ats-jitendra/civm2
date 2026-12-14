@@ -760,7 +760,8 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                 final isMarkAsCompletedForThisSpan = lines.any(
                                   (e) => e["mapId"] == polyline.oid.toString(),
                                 );
-
+ const Color markedSpanColor =
+                                        Color.fromARGB(255, 124, 123, 123);
                                 ///---------------
                                 final maintTypes = polyline.maintType
                                     .split(",")
@@ -812,10 +813,12 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                   return [
                                     Polyline(
                                       points: polyline.points,
-                                      strokeWidth: 12,
+                                      strokeWidth: isMarkAsCompletedForThisSpan
+                                              ? 20
+                                              :  12,
                                       ////Mark as Completed grey fix---
                                       color: isMarkAsCompletedForThisSpan
-                                          ? Colors.grey
+                                          ? markedSpanColor
                                           : polyline.originalColor,
                                     ),
                                   ];
@@ -835,7 +838,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                   ////Mark as Completed grey fix---
                                   final Color color =
                                       isMarkAsCompletedForThisSpan
-                                      ? Colors.grey
+                                      ? markedSpanColor
                                       : status == "completed" ||
                                             status == "rework completed" ||
                                             status == "final completed" ||
@@ -849,7 +852,9 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                   return [
                                     Polyline(
                                       points: polyline.points,
-                                      strokeWidth: 16,
+                                      strokeWidth:  isMarkAsCompletedForThisSpan
+                                              ? 20
+                                              :16,
                                       color: color,
                                     ),
                                   ];
@@ -869,7 +874,7 @@ class _MapScreenCrewState extends State<MapScreenCrew> {
                                       : "";
                                   ////Mark as Completed grey fix---
                                   if (isMarkAsCompletedForThisSpan) {
-                                    visibleColors.add(Colors.grey);
+                                    visibleColors.add(markedSpanColor);
                                   } else if (status == "completed" ||
                                       status == "rework completed" ||
                                       status == "final completed" ||

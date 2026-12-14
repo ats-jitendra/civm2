@@ -289,7 +289,8 @@ class NetworkImageGallery extends StatelessWidget {
   });
 
   static const String baseUrl =
-      'https://civm.ariespro.com/assets/clientuploadstest/';
+      'https://civm.ariespro.com/assets/clientuploads/';
+      // 'https://civm.ariespro.com/assets/clientuploadstest/';/////for test
 
   @override
   Widget build(BuildContext context) {
@@ -963,3 +964,94 @@ void showNetworkSpeedSnackBar(BuildContext context) {
 }
 
 int responseTimeLimit = 3000;
+void showSelectionWarningDialog(BuildContext context) {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) {
+      return Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 22,
+            vertical: 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 58,
+                width: 58,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFFFB74D),
+                    width: 2,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.priority_high_rounded,
+                  color: Color(0xFFFF9800),
+                  size: 35,
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              const Text(
+                'Warning',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF333333),
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              const Text(
+                'Please select "Complete" or "Rework" for at least one line.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF666666),
+                  height: 1.5,
+                ),
+              ),
+
+              const SizedBox(height: 22),
+
+              SizedBox(
+                width: 90,
+                height: 38,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color.fromARGB(255, 7, 59, 120),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text(
+                    'OK',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
